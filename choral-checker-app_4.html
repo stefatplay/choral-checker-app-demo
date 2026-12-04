@@ -1,0 +1,1443 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Choral Checker App</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;600;700&display=swap">
+<style>
+:root{--bg:#F4F5F7;--card:#FFFFFF;--line:#E4E7EC;--line2:#D0D5DD;--text:#101828;--text2:#475467;--text3:#667085;--pri:#3B48CC;--pri-d:#2D31A6;--pri-s:#EEF0FF;--ok:#067647;--ok-s:#ECFDF3;--warn:#B54708;--warn-d:#93370D;--warn-s:#FFFAEB;--warn-b:#FEDF89;--err:#B42318;--err-d:#912018;--err-s:#FEF3F2;--err-b:#FDA29B;--pitch:#C4320A}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--pri)}
+h1,h2,h3,p{margin:0}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* top bar + nav */
+.topbar{position:sticky;top:0;z-index:20;background:var(--card);border-bottom:1px solid var(--line)}
+.topbar-in{max-width:1120px;margin:0 auto;padding:10px 16px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px}
+.brand-mark{width:32px;height:32px;border-radius:10px;background:var(--pri);color:#fff;display:flex;align-items:center;justify-content:center}
+.seg{display:inline-flex;background:#F2F4F7;border-radius:12px;padding:4px;gap:4px}
+.seg button{border:0;background:transparent;min-height:38px;padding:0 14px;border-radius:9px;font-size:14px;font-weight:600;color:var(--text2);cursor:pointer}
+.seg button[aria-pressed="true"]{background:#fff;color:var(--text);box-shadow:0 1px 2px rgba(16,24,40,.1)}
+.top-actions{display:flex;align-items:center;gap:8px}
+.nav{max-width:1120px;margin:0 auto;padding:0 12px;display:flex;gap:4px;overflow-x:auto}
+.nav button{flex:none;border:0;background:none;min-height:46px;padding:0 12px;font-size:14px;font-weight:600;color:var(--text2);border-bottom:2px solid transparent;cursor:pointer;display:flex;align-items:center;gap:8px}
+.nav button[aria-current="page"]{color:var(--pri);border-bottom-color:var(--pri)}
+@media (max-width:640px){
+  .nav{position:fixed;left:0;right:0;bottom:0;z-index:20;background:#fff;border-top:1px solid var(--line);max-width:none;padding:4px 4px calc(8px + env(safe-area-inset-bottom));display:grid;grid-auto-flow:column;grid-auto-columns:1fr}
+  .nav button{flex-direction:column;gap:2px;font-size:12px;border-bottom:0;min-height:54px}
+  .nav button[aria-current="page"]{background:var(--pri-s);border-radius:12px}
+  body.has-nav main{padding-bottom:96px}
+}
+
+/* layout */
+main{max-width:1120px;margin:0 auto;padding:24px 16px 48px}
+.page-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 16px;margin-bottom:20px}
+.eyebrow{font-size:13px;font-weight:600;color:var(--pri);letter-spacing:.04em;text-transform:uppercase}
+h1{font-size:28px;line-height:1.2;font-weight:700;letter-spacing:-.01em}
+.sub{color:var(--text2);font-size:15px}
+.cols{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:20px;align-items:start}
+.cols.even{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+@media (max-width:860px){.cols,.cols.even{grid-template-columns:minmax(0,1fr)}}
+.stack{display:flex;flex-direction:column;gap:16px}
+.stack-s{display:flex;flex-direction:column;gap:10px}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.between{justify-content:space-between}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 1px 2px rgba(16,24,40,.05)}
+.card h2{font-size:17px;font-weight:650}
+.section-title{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:0 4px}
+.section-title h2{font-size:18px;font-weight:700}
+.muted{color:var(--text3);font-size:13px}
+.small{font-size:13px;color:var(--text2)}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line2);background:#fff;color:var(--text);font-size:15px;font-weight:600;cursor:pointer;text-decoration:none;white-space:nowrap}
+.btn:hover{background:#F9FAFB}
+.btn-primary{background:var(--pri);border-color:var(--pri);color:#fff}
+.btn-primary:hover{background:var(--pri-d)}
+.btn-soft{background:var(--pri-s);border-color:var(--pri-s);color:var(--pri-d)}
+.btn-soft:hover{background:#E0E3FF}
+.btn-ghost{border-color:transparent;background:transparent;color:var(--pri)}
+.btn-ghost:hover{background:var(--pri-s)}
+.btn-danger{border-color:var(--err-b);color:var(--err)}
+.btn-danger:hover{background:var(--err-s)}
+.btn-lg{min-height:52px;font-size:16px}
+.btn-block{width:100%}
+.btn-icon{width:44px;padding:0;border-radius:22px}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+:focus-visible{outline:3px solid #A4ABF5;outline-offset:2px}
+
+/* chips */
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;white-space:nowrap;background:#F2F4F7;color:#344054}
+.chip.ok{background:var(--ok-s);color:var(--ok)}
+.chip.warn{background:var(--warn-s);color:var(--warn)}
+.chip.pri{background:var(--pri-s);color:var(--pri-d)}
+.chip.err{background:var(--err-s);color:var(--err)}
+.filter{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px}
+.filter button{flex:none;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line2);background:#fff;font-size:14px;font-weight:600;color:#344054;cursor:pointer}
+.filter button[aria-pressed="true"]{background:var(--text);border-color:var(--text);color:#fff}
+
+/* forms */
+.field{display:flex;flex-direction:column;gap:6px}
+.field label,.label{font-size:14px;font-weight:600;color:#344054}
+.input,.select,.textarea{width:100%;min-height:48px;border:1px solid var(--line2);border-radius:10px;padding:0 14px;background:#fff;font-size:16px}
+.textarea{padding:12px 14px;min-height:88px;resize:vertical}
+.input[aria-invalid="true"],.select[aria-invalid="true"]{border-color:#F04438;box-shadow:0 0 0 3px #FEE4E2}
+.err-text{font-size:14px;color:var(--err)}
+.hint{font-size:13px;color:var(--text2)}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media (max-width:420px){.grid2.stack-sm{grid-template-columns:minmax(0,1fr)}}
+
+/* banners */
+.banner{display:flex;gap:12px;padding:14px;border-radius:14px;border:1px solid}
+.banner.err{background:var(--err-s);border-color:var(--err-b);color:var(--err-d)}
+.banner.warn{background:var(--warn-s);border-color:var(--warn-b);color:var(--warn-d)}
+.banner.ok{background:var(--ok-s);border-color:#ABEFC6;color:var(--ok)}
+.banner strong{display:block;font-size:15px}
+.banner svg{flex:none;margin-top:1px}
+
+/* lists */
+.list{display:flex;flex-direction:column}
+.item{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid #F2F4F7;width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left;cursor:pointer;color:inherit}
+.item:first-child{border-top:0}
+.item:hover .item-title{color:var(--pri)}
+.item-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.item-title{font-size:15px;font-weight:600}
+.item.sel{background:var(--pri-s);border-radius:12px;padding-left:8px;padding-right:8px}
+.tile-list{display:flex;flex-direction:column;gap:10px}
+.tile{display:flex;align-items:center;gap:12px;padding:14px;background:#fff;border:1px solid var(--line);border-radius:14px;width:100%;text-align:left;cursor:pointer;color:inherit}
+.tile:hover{border-color:#C7CCFF}
+.avatar{flex:none;width:40px;height:40px;border-radius:20px;background:var(--pri-s);color:var(--pri-d);font-weight:700;display:flex;align-items:center;justify-content:center}
+.avatar.lg{width:48px;height:48px;border-radius:24px;font-size:18px}
+.chev{flex:none;color:#98A2B3}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.stat{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px}
+.stat b{display:block;font-size:26px;line-height:1.1}
+.stat span{font-size:13px;color:var(--text2)}
+.bar{height:8px;border-radius:4px;background:#EAECF0;overflow:hidden}
+.bar>i{display:block;height:100%;background:var(--pri);border-radius:4px}
+
+/* empty states */
+.empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:32px 20px}
+.empty .icon{width:64px;height:64px;border-radius:32px;background:var(--pri-s);color:var(--pri);display:flex;align-items:center;justify-content:center}
+.empty h2{font-size:19px;font-weight:700}
+.empty p{color:var(--text2);max-width:420px}
+.dashed{border:1.5px dashed var(--line2);border-radius:16px;background:transparent;box-shadow:none}
+
+/* upload */
+.drop{border:1.5px dashed var(--line2);border-radius:14px;background:#F9FAFB;padding:24px 16px;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
+.drop.over{border-color:var(--pri);background:var(--pri-s)}
+.file-row{display:flex;align-items:center;gap:12px;padding:12px;border-radius:12px;border:1px solid var(--line)}
+.file-ic{flex:none;width:40px;height:40px;border-radius:10px;background:var(--pri-s);color:var(--pri);display:flex;align-items:center;justify-content:center}
+
+/* measure picker */
+.measures{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 6px}
+.measures button{flex:none;width:46px;height:52px;border-radius:10px;border:1px solid var(--line2);background:#fff;font-size:15px;font-weight:600;color:#344054;cursor:pointer}
+.measures button.in{background:var(--pri-s);border-color:#C7CCFF;color:var(--pri-d)}
+.measures button.end{background:var(--pri);border-color:var(--pri);color:#fff}
+.measures button.bad{background:var(--err-s);border-color:var(--err-b);color:var(--err)}
+
+/* staff */
+.staff-wrap{overflow-x:auto;border-radius:12px;background:#F9FAFB;border:1px solid var(--line);scroll-behavior:auto}
+.staff{display:block}
+.staff .sl{stroke:#98A2B3;stroke-width:1}
+.staff .bl{stroke:#475467;stroke-width:1.5}
+.staff .note{cursor:pointer}
+.staff .note:hover .head{stroke:var(--pri)}
+.staff text{font-family:Inter,system-ui,sans-serif}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:#344054}
+.badge{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;font-size:12px;font-weight:700;flex:none}
+.badge.P{background:var(--pitch);color:#fff;border-radius:50%}
+.badge.R{background:var(--pri);color:#fff;border-radius:6px}
+.badge.W{background:#fff;border:1.5px dashed #344054;border-radius:6px}
+
+/* player */
+.player{display:flex;align-items:center;gap:12px}
+.track{flex:1;height:36px;display:flex;align-items:center;cursor:pointer;position:relative}
+.track .bar{flex:1;height:6px}
+.track .bar>i{width:0}
+.time{font-size:13px;color:var(--text2);font-variant-numeric:tabular-nums;flex:none}
+
+/* record */
+.rec-btn{width:104px;height:104px;border-radius:52px;border:0;background:var(--pri);color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 10px var(--pri-s);cursor:pointer;transition:transform .15s}
+.rec-btn:hover{transform:scale(1.03)}
+.rec-btn.live{background:#D92D20;box-shadow:0 0 0 10px #FEE4E2;animation:pulse 1.2s infinite}
+.rec-btn.bad{background:var(--err);box-shadow:0 0 0 10px #FEE4E2}
+@keyframes pulse{50%{box-shadow:0 0 0 16px #FEE4E2}}
+.beats{display:flex;gap:8px;justify-content:center}
+.beats i{width:12px;height:12px;border-radius:6px;border:1.5px solid #98A2B3}
+.beats i.on{background:var(--pri);border-color:var(--pri)}
+.rec-card{display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px;padding:26px 18px}
+
+/* switch */
+.switch{width:52px;height:30px;border-radius:15px;border:0;background:#D0D5DD;position:relative;cursor:pointer;flex:none;transition:background .2s;padding:0}
+.switch .knob{position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:12px;background:#fff;box-shadow:0 1px 3px rgba(16,24,40,.25);transition:left .2s}
+.switch[aria-checked="true"]{background:var(--ok)}
+.switch[aria-checked="true"] .knob{left:25px}
+.note-box{padding:12px 14px;border-radius:12px;background:var(--pri-s)}
+.note-box b{display:block;font-size:13px;color:var(--pri-d)}
+.note-box p{font-size:14px;margin-top:2px;color:var(--text)}
+/* toast */
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);opacity:0;background:#101828;color:#fff;padding:12px 18px;border-radius:12px;font-size:15px;font-weight:500;box-shadow:0 8px 24px rgba(16,24,40,.25);transition:all .2s;z-index:50;max-width:calc(100% - 32px)}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+#toast button{margin-left:14px;border:0;background:rgba(255,255,255,.15);color:#fff;font-weight:700;font-size:14px;padding:6px 12px;border-radius:999px;cursor:pointer}
+@media (max-width:640px){#toast{bottom:92px}}
+footer.foot{max-width:1120px;margin:0 auto;padding:0 16px 32px;color:var(--text3);font-size:13px}
+
+/* report */
+.check{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px;cursor:pointer}
+.check input{width:20px;height:20px;accent-color:var(--pri)}
+.rep{background:#fff;border:1px solid var(--line);border-radius:16px;padding:32px;box-shadow:0 1px 2px rgba(16,24,40,.05);color:#101828}
+.rep h1{font-size:24px}
+.rep-meta{color:var(--text2);font-size:14px;margin-top:4px}
+.rep table{width:100%;border-collapse:collapse;font-size:13.5px}
+.rep th{text-align:left;font-size:12px;color:var(--text2);font-weight:600;padding:8px 8px;border-bottom:1.5px solid var(--line2)}
+.rep td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+.rep-section{margin-top:32px}
+.rep-section>h2{font-size:20px;font-weight:700;padding-bottom:8px;border-bottom:2px solid var(--text);margin-bottom:4px}
+.rep-student{padding:18px 0;border-bottom:1px solid var(--line)}
+.rep-student h3{font-size:16px;font-weight:700;margin:0 0 10px}
+.rep-sub{margin:10px 0 0;padding:12px 14px;border:1px solid var(--line);border-radius:10px}
+.rep-sub-head{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;font-size:14px}
+.rep-sub-head strong{font-size:14.5px}
+.rep .staff{width:100%;height:auto;margin-top:8px}
+.rep .missing{color:var(--warn-d);font-size:14px;margin-top:6px}
+.rep .remark{font-size:13.5px;color:#344054;margin-top:8px}
+.rep-overflow{overflow-x:auto}
+@media (max-width:640px){.rep{padding:18px}}
+@media print{
+  @page{margin:14mm}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body{background:#fff}
+  .topbar,.nav,footer.foot,#toast,.no-print{display:none!important}
+  main{max-width:none;padding:0!important}
+  .rep{border:0;box-shadow:none;padding:0;border-radius:0}
+  .rep-overflow{overflow:visible}
+  .rep-section{break-before:page;margin-top:0}
+  .rep-section.first{break-before:auto;margin-top:24px}
+  .rep-student{break-inside:avoid-page}
+  .rep-sub{break-inside:avoid}
+  .rep h2,.rep h3{break-after:avoid}
+}
+
+/* ===== Pastel theme (matches wireframes 1-12) ===== */
+:root{--bg:#FFFDF9;--card:#FFFDF9;--line:#EAE3F5;--line2:#DFD3FA;--text:#3D344C;--text2:#5C4F70;--text3:#7C728D;
+--pri:#7D6B9E;--pri-d:#5C4F70;--pri-s:#F3EEFF;--ok:#3B7A57;--ok-s:#E2F5EA;--warn:#9C6B19;--warn-d:#8A5D12;--warn-s:#FFF3D6;--warn-b:#F7E1AC;
+--err:#B0475A;--err-d:#93394A;--err-s:#FFECEC;--err-b:#F6C9CF;--pitch:#E0785F}
+*{font-family:'Quicksand','Poppins',system-ui,-apple-system,'Segoe UI',sans-serif!important}
+body{background:linear-gradient(135deg,#EAE4F2 0%,#FDE2E4 50%,#E2ECE9 100%)!important;color:var(--text)}
+.brand{color:var(--text)}
+.brand-mark{background:rgba(255,255,255,.65)!important;color:var(--text2)!important;border-radius:12px}
+.seg{background:rgba(255,255,255,.45)!important;border-radius:99px}
+.seg button{border-radius:99px!important;color:var(--text2)}
+.seg button[aria-pressed="true"]{background:#fff!important;color:var(--text)}
+.nav button{color:var(--text2)!important;font-weight:700}
+.nav button[aria-current="page"]{color:var(--text)!important;border-bottom-color:#C8B6FF!important;background:rgba(255,255,255,.5)!important;border-radius:14px 14px 0 0}
+@media (max-width:640px){.nav button[aria-current="page"]{border-radius:16px!important}}
+main{padding-top:28px}
+h1{color:var(--text);font-weight:700!important}
+.eyebrow{color:var(--text2);background:rgba(255,255,255,.65);padding:4px 12px;border-radius:99px;align-self:flex-start;font-size:11px!important;font-weight:700}
+.card,.stat,.rep{background:var(--card)!important;border:1.5px solid #EAE3F5!important;border-radius:24px!important;box-shadow:0 12px 32px rgba(84,65,117,.08)!important}
+.tile{background:#FFFDF9!important;border:1.5px solid #EAE3F5!important;border-radius:18px!important}
+.card.dashed{border:1.5px dashed #F3D5D5!important;background:radial-gradient(circle at center,#FFF3F2 0%,#FFFDF9 72%)!important;box-shadow:none!important}
+.btn{border-radius:16px!important;font-weight:700!important;border:2px solid #DFD3FA!important;background:#FFFDF9;color:var(--text)!important}
+.btn-primary{background:linear-gradient(145deg,#FFADAD,#FFC6A8)!important;border-color:transparent!important;color:#3D344C!important;box-shadow:0 8px 20px rgba(255,158,158,.35)}
+.btn-soft{background:#F3EEFF!important;border-color:#DFD3FA!important;color:#5C4F70!important}
+.btn-ghost{border-color:transparent!important;background:transparent!important;color:#7D6B9E!important}
+.btn-danger{border-color:var(--err-b)!important;color:var(--err)!important}
+.btn-icon{border-radius:50%!important}
+.input,.select,.textarea{background:#F3EEFF!important;border:2px solid #DFD3FA!important;border-radius:16px!important;font-weight:700;color:var(--text)!important}
+.textarea{background:#FAF8FE!important;border-color:#EAE3F5!important;font-weight:600;border-radius:18px!important}
+.input[aria-invalid="true"],.select[aria-invalid="true"]{border-color:#F2A5B1!important;background:#FFF5F6!important;box-shadow:none!important}
+.field label,.label{color:var(--text3)!important;font-size:12px!important;font-weight:700!important;letter-spacing:.02em}
+.chip{border-radius:99px;font-weight:700;background:#F3EEFF;color:#5C4F70}
+.chip.ok{background:#E2F5EA;color:#3B7A57;border:1px solid #BCE3CA}
+.chip.warn{background:#FFF3D6;color:#9C6B19;border:1px solid #F7E1AC}
+.chip.pri{background:#F3EEFF;color:#5C4F70;border:1px solid #DFD3FA}
+.filter button{border:2px solid #DFD3FA!important;background:#FFFDF9!important;color:#5C4F70!important;font-weight:700}
+.filter button[aria-pressed="true"]{background:linear-gradient(135deg,#D6C9FF,#F4D9E7)!important;border-color:transparent!important;color:#3D344C!important}
+.avatar{background:linear-gradient(135deg,#D6C9FF,#F4D9E7)!important;color:#3D344C!important}
+.item.sel{background:#F3EEFF!important}
+.banner{border-radius:18px!important}
+.banner.warn{background:#FFF3D6!important;border-color:#F7E1AC!important}
+.banner.ok{background:#E2F5EA!important;border-color:#BCE3CA!important}
+.bar{background:#F3EEFF!important}.bar>i{background:linear-gradient(90deg,#B8C0FF,#C8B6FF)!important}
+.rec-btn{background:linear-gradient(145deg,#FFADAD,#FFC6A8)!important;border:4px solid #fff!important;box-shadow:0 10px 24px rgba(255,158,158,.45),0 0 0 14px rgba(255,173,173,.25)!important;color:#fff!important}
+.rec-card{background:radial-gradient(circle at center,#FFF3F2 0%,#FFFDF9 72%)!important}
+.staff-wrap{background:#FAF8FE!important;border:1.5px solid #EAE3F5!important;border-radius:16px!important}
+.measures button{border:2px solid #DFD3FA!important;border-radius:14px!important;background:#FFFDF9!important;color:#5C4F70!important}
+.measures button.in{background:#F3EEFF!important}
+.measures button.end{background:linear-gradient(135deg,#C8B6FF,#B8C0FF)!important;color:#3D344C!important;border-color:transparent!important}
+.drop{background:radial-gradient(circle at center,#FFF3F2 0%,#FFFDF9 72%)!important;border:1.5px dashed #F3D5D5!important;border-radius:20px!important}
+.file-row{border:1.5px solid #EAE3F5!important;border-radius:16px!important;background:#FFFDF9}
+.file-ic,.empty .icon{background:#F3EEFF!important;color:#7D6B9E!important}
+.badge.R{background:#9AA3F5!important}
+.check input{accent-color:#C8B6FF}
+.staff [fill="var(--pri)"]{fill:#9AA3F5}
+.staff [stroke="var(--pri)"]{stroke:#9AA3F5}
+.btn-ghost[style*="var(--err)"]{color:#B0475A!important}
+.topbar{background:linear-gradient(135deg,#D6C9FF 0%,#F4D9E7 100%);border-bottom:0;border-bottom-left-radius:28px;border-bottom-right-radius:28px;box-shadow:0 8px 24px rgba(84,65,117,.10)}
+.rec-btn.live{background:linear-gradient(145deg,#FF8A8A,#FFADAD)!important;animation:pulse 1.2s infinite}
+.rec-btn.bad{background:linear-gradient(145deg,#E58C9B,#F2A5B1)!important}
+@keyframes pulse{50%{box-shadow:0 10px 24px rgba(255,158,158,.45),0 0 0 20px rgba(255,173,173,.15)}}
+.beats i{border-color:#DFD3FA}.beats i.on{background:#C8B6FF!important;border-color:#C8B6FF!important}
+#toast{background:#3D344C;border-radius:16px}
+footer.foot{color:#7C728D}
+@media (max-width:640px){.nav{background:#FFFDF9;border-top:1.5px solid #EAE3F5;border-radius:22px 22px 0 0;box-shadow:0 -6px 20px rgba(84,65,117,.08)}.topbar{border-radius:0 0 22px 22px}}
+@media print{body{background:#fff!important}.rep{box-shadow:none!important;border:0!important;border-radius:0!important;background:#fff!important}.rep-sub{border-radius:12px!important}}
+
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-in">
+    <div class="brand"><span class="brand-mark" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg></span>Choral Checker App</div>
+    <div class="top-actions">
+      <div class="seg" role="group" aria-label="View as">
+        <button type="button" data-action="role" data-role="conductor" id="role-conductor">Conductor</button>
+        <button type="button" data-action="role" data-role="student" id="role-student">Student</button>
+      </div>
+      <button type="button" class="btn btn-ghost" data-action="reset" title="Restore the sample data">Reset demo</button>
+    </div>
+  </div>
+  <nav class="nav" id="nav" aria-label="Main"></nav>
+</header>
+<main id="app" tabindex="-1"></main>
+<footer class="foot">Demo app. Data is saved in this browser only. Pronunciation hints in the sample data are illustrative; this offline demo checks pitch and rhythm only.</footer>
+<div id="toast" role="status" aria-live="polite"></div>
+<input type="file" id="file-input" accept=".musicxml,.xml,.mxl,application/vnd.recordare.musicxml+xml,text/xml" class="sr" tabindex="-1">
+
+<script>
+'use strict';
+/* ---------- helpers ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const uid = () => Math.random().toString(36).slice(2, 10);
+const SECTIONS = ['Soprano', 'Alto', 'Tenor', 'Bass'];
+const STORE_KEY = 'phrase-checker-demo-v1';
+const STEP_SEMI = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+const STEP_IDX = { C: 0, D: 1, E: 2, F: 3, G: 4, A: 5, B: 6 };
+const SHARP_NAMES = [['C', 0], ['C', 1], ['D', 0], ['D', 1], ['E', 0], ['F', 0], ['F', 1], ['G', 0], ['G', 1], ['A', 0], ['A', 1], ['B', 0]];
+const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+function midiToNote(midi) { const [step, alter] = SHARP_NAMES[midi % 12]; return { step, alter, oct: Math.floor(midi / 12) - 1 }; }
+function noteName(n) { return n.step + (n.alter === 1 ? '♯' : n.alter === -1 ? '♭' : '') + n.oct; }
+function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function dayISO(offset) { const d = new Date(); d.setDate(d.getDate() + offset); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function dueEnd(due) { const [y, m, d] = due.split('-').map(Number); return new Date(y, m - 1, d, 23, 59, 59, 999); }
+function fmtDay(due) { const [y, m, d] = due.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }); }
+function fmtWhen(iso) { const d = new Date(iso); return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ' · ' + d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }); }
+function daysFromToday(due) { const t = new Date(); t.setHours(0, 0, 0, 0); const [y, m, d] = due.split('-').map(Number); return Math.round((new Date(y, m - 1, d) - t) / 86400000); }
+function dueText(due) { const n = daysFromToday(due); if (n > 1) return `Due ${fmtDay(due)} · in ${n} days`; if (n === 1) return `Due tomorrow`; if (n === 0) return `Due today`; return `Was due ${fmtDay(due)}`; }
+function ago(iso) { const s = (Date.now() - new Date(iso)) / 1000; if (s < 60) return 'just now'; if (s < 3600) return Math.round(s / 60) + ' min ago'; if (s < 86400) return Math.round(s / 3600) + ' h ago'; const d = Math.round(s / 86400); return d === 1 ? 'yesterday' : d + ' days ago'; }
+function fmtSec(s) { s = Math.max(0, s || 0); return Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0'); }
+function initials(name) { return (name || '?').trim().split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase(); }
+
+const ICON = {
+  plus: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
+  chev: '<svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>',
+  back: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>',
+  music: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>',
+  users: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M16 11.5a3 3 0 1 0 0-6M18 20c-.3-1.8-1-3.2-2-4.2"/></svg>',
+  home: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7v9H4z"/></svg>',
+  newbox: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/></svg>',
+  mic: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6"/></svg>',
+  micBig: '<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6"/></svg>',
+  stop: '<svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>',
+  play: '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>',
+  pause: '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>',
+  upload: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg>',
+  alert: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.01"/></svg>',
+  warn: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9.5 17h-19z"/><path d="M12 10v4M12 17v.01"/></svg>',
+  check: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>',
+  phones: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/></svg>',
+  printer: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/></svg>',
+  robot: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h2l3-7 4 14 3-9 2 2h4"/></svg>'
+};
+
+/* ---------- sample piece (original melody and lyrics) ---------- */
+function buildSamplePiece() {
+  const lyr = ['Light', 'on', 'the', 'wa-', 'ter,', 'wind', 'in', 'the', 'trees,', 'we', 'lift', 'our', 'voi-', 'ces', 'gen-', 'tle', 'as', 'these.'];
+  const durs = [1, 1, 1, 1, 2, 1, 1, 1, 3, 1, 1, 1, 1, 2, 1, 1, 1, 3];
+  const P = {
+    Soprano: [64, 65, 67, 69, 67, 64, 65, 64, 62, 64, 65, 67, 72, 71, 69, 67, 62, 60],
+    Alto: [60, 62, 64, 65, 64, 60, 60, 60, 59, 60, 62, 64, 64, 67, 65, 64, 59, 60],
+    Tenor: [55, 57, 60, 60, 60, 55, 57, 55, 55, 55, 57, 60, 60, 62, 60, 60, 55, 55],
+    Bass: [48, 50, 48, 53, 48, 48, 50, 43, 43, 48, 50, 52, 45, 43, 53, 48, 43, 48]
+  };
+  const parts = {};
+  for (const sec of SECTIONS) {
+    const arr = []; let beat = 0; let k = 0;
+    const push = (i) => { const n = midiToNote(P[sec][i]); arr.push({ m: Math.floor(beat / 4) + 1, start: beat, dur: durs[i], midi: P[sec][i], step: n.step, alter: n.alter, oct: n.oct, lyric: lyr[i] }); beat += durs[i]; };
+    for (; k < 9; k++) push(k);
+    arr.push({ m: 4, start: beat, dur: 4, midi: null, lyric: '' }); beat += 4;
+    for (; k < 18; k++) push(k);
+    arr.push({ m: 8, start: beat, dur: 4, midi: null, lyric: '' }); beat += 4;
+    parts[sec] = arr;
+  }
+  return { id: 'sample', fileName: 'light-on-the-water.musicxml', title: 'Light on the Water (sample)', beats: 4, measures: 8, parts };
+}
+
+function toMusicXML(piece) {
+  const typeOf = d => d >= 4 ? ['whole', 0] : d === 3 ? ['half', 1] : d === 2 ? ['half', 0] : ['quarter', 0];
+  const clef = sec => sec === 'Bass' ? '<clef><sign>F</sign><line>4</line></clef>' : sec === 'Tenor' ? '<clef><sign>G</sign><line>2</line><clef-octave-change>-1</clef-octave-change></clef>' : '<clef><sign>G</sign><line>2</line></clef>';
+  let x = '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 4.0 Partwise//EN" "http://www.musicxml.org/dtds/partwise.dtd">\n<score-partwise version="4.0">\n<work><work-title>' + esc(piece.title) + '</work-title></work>\n<part-list>\n';
+  const secs = SECTIONS.filter(s => piece.parts[s]);
+  secs.forEach((s, i) => { x += `<score-part id="P${i + 1}"><part-name>${s}</part-name></score-part>\n`; });
+  x += '</part-list>\n';
+  secs.forEach((s, i) => {
+    x += `<part id="P${i + 1}">\n`;
+    for (let m = 1; m <= piece.measures; m++) {
+      x += `<measure number="${m}">`;
+      if (m === 1) x += `<attributes><divisions>1</divisions><key><fifths>0</fifths></key><time><beats>${piece.beats}</beats><beat-type>4</beat-type></time>${clef(s)}</attributes>`;
+      piece.parts[s].filter(n => n.m === m).forEach(n => {
+        const [type, dot] = typeOf(n.dur);
+        if (n.midi == null) { x += `<note><rest/><duration>${n.dur}</duration><voice>1</voice><type>${type}</type></note>`; return; }
+        const syl = n.lyric.endsWith('-') ? 'begin' : 'single';
+        x += `<note><pitch><step>${n.step}</step>${n.alter ? `<alter>${n.alter}</alter>` : ''}<octave>${n.oct}</octave></pitch><duration>${n.dur}</duration><voice>1</voice><type>${type}</type>${dot ? '<dot/>' : ''}<lyric number="1"><syllabic>${syl}</syllabic><text>${esc(n.lyric.replace(/-$/, ''))}</text></lyric></note>`;
+      });
+      x += '</measure>\n';
+    }
+    x += '</part>\n';
+  });
+  return x + '</score-partwise>\n';
+}
+
+/* ---------- MusicXML parser ---------- */
+function sectionOf(name) {
+  const s = (name || '').toLowerCase().trim();
+  if (/sop|^s\.?(\s|\d|$)|treble/.test(s)) return 'Soprano';
+  if (/alto|^a\.?(\s|\d|$)|contralto/.test(s)) return 'Alto';
+  if (/ten|^t\.?(\s|\d|$)/.test(s)) return 'Tenor';
+  if (/bass|bari|^b\.?(\s|\d|$)/.test(s)) return 'Bass';
+  return null;
+}
+function parseMusicXML(text, fileName) {
+  const fail = (title, msg) => ({ error: { title, msg } });
+  let doc;
+  try { doc = new DOMParser().parseFromString(text, 'application/xml'); } catch (e) { return fail(`${fileName} can't be read`, 'The file isn\'t valid MusicXML. Export the piece again from your notation app.'); }
+  if (doc.getElementsByTagName('parsererror').length) return fail(`${fileName} can't be read`, 'The file isn\'t valid MusicXML. Export the piece again from your notation app.');
+  const root = doc.documentElement;
+  if (root.nodeName === 'score-timewise') return fail(`${fileName} can't be used`, 'This is "timewise" MusicXML. Export it as standard (partwise) MusicXML instead.');
+  if (root.nodeName !== 'score-partwise') return fail(`${fileName} can't be used`, 'This isn\'t a MusicXML score. Export the piece as MusicXML from your notation app.');
+  const names = {};
+  root.querySelectorAll('part-list > score-part').forEach(sp => { names[sp.getAttribute('id')] = (sp.querySelector('part-name')?.textContent || sp.querySelector('part-abbreviation')?.textContent || '').trim(); });
+  const parts = {}; let hasLyrics = false; let measures = 0; let beatsPer = 4;
+  root.querySelectorAll(':scope > part').forEach(partEl => {
+    const sec = sectionOf(names[partEl.getAttribute('id')]);
+    if (!sec || parts[sec]) return;
+    const notes = []; let divisions = 1; let mStart = 0; let mNum = 0; let beats = 4;
+    partEl.querySelectorAll(':scope > measure').forEach(meas => {
+      mNum++;
+      const dv = meas.querySelector('attributes > divisions'); if (dv) divisions = Number(dv.textContent) || 1;
+      const bt = meas.querySelector('attributes > time > beats'); const btt = meas.querySelector('attributes > time > beat-type');
+      if (bt) beats = (Number(bt.textContent) || 4) * 4 / (Number(btt?.textContent) || 4);
+      let pos = 0; let firstVoice = null;
+      for (const el of meas.children) {
+        if (el.nodeName !== 'note') continue;
+        if (el.querySelector('chord') || el.querySelector('grace')) continue;
+        const voice = el.querySelector('voice')?.textContent || '1';
+        if (firstVoice == null) firstVoice = voice;
+        if (voice !== firstVoice) continue;
+        const dur = (Number(el.querySelector('duration')?.textContent) || 0) / divisions;
+        const start = mStart + pos;
+        if (el.querySelector('rest')) { notes.push({ m: mNum, start, dur, midi: null, lyric: '' }); }
+        else {
+          const step = el.querySelector('pitch > step')?.textContent?.trim() || 'C';
+          const alter = Math.round(Number(el.querySelector('pitch > alter')?.textContent || 0));
+          const oct = Number(el.querySelector('pitch > octave')?.textContent || 4);
+          const lyrEl = el.querySelector('lyric');
+          let lyric = '';
+          if (lyrEl) { lyric = lyrEl.querySelector('text')?.textContent || ''; const syl = lyrEl.querySelector('syllabic')?.textContent; if (syl === 'begin' || syl === 'middle') lyric += '-'; if (lyric) hasLyrics = true; }
+          notes.push({ m: mNum, start, dur, midi: 12 * (oct + 1) + (STEP_SEMI[step] ?? 0) + alter, step, alter, oct, lyric });
+        }
+        pos += dur;
+      }
+      mStart += beats;
+    });
+    beatsPer = beats;
+    measures = Math.max(measures, mNum);
+    parts[sec] = notes;
+  });
+  const found = Object.keys(parts);
+  if (found.length < 3) return fail('Voice parts not found', `The app found ${found.length ? found.join(', ') : 'no named voice parts'}. Name the parts Soprano, Alto, Tenor and Bass in your notation app, then export again.`);
+  if (!hasLyrics) return fail(`${fileName} has no lyrics`, 'Add the lyrics to the parts in your notation app, then export the MusicXML again.');
+  const title = root.querySelector('work > work-title')?.textContent || root.querySelector('movement-title')?.textContent || fileName.replace(/\.[^.]+$/, '');
+  return { piece: { id: uid(), fileName, title, beats: beatsPer, measures, parts } };
+}
+
+/* ---------- data ---------- */
+let db;
+function phraseNotes(piece, section, a) {
+  const part = piece?.parts?.[section]; if (!part) return [];
+  return part.map((n, idx) => ({ ...n, idx })).filter(n => n.m >= a.start && n.m <= a.end);
+}
+function demoErrors(seed, notes) {
+  const sung = notes.filter(n => n.midi != null);
+  const rnd = mulberry32(seed);
+  if (sung.length < 3) return { pitchIdx: null, rhythmIdx: null, wordIdx: null };
+  const p = sung[1 + Math.floor(rnd() * (sung.length - 1))];
+  const cand = sung.filter((n, k) => k > 0 && n.midi !== sung[k - 1].midi && n.idx !== p.idx);
+  const r = cand.length ? cand[Math.floor(rnd() * cand.length)] : null;
+  const withLyr = sung.filter(n => n.lyric && n.idx !== p.idx);
+  const w = withLyr[Math.floor(rnd() * withLyr.length)];
+  return { pitchIdx: p.idx, cents: rnd() < 0.5 ? -90 : 95, rhythmIdx: r ? r.idx : null, delay: rnd() < 0.5 ? 0.28 : -0.24, wordIdx: w ? w.idx : null };
+}
+function demoFlags(err, notes, withWords) {
+  const flags = [];
+  const byIdx = i => notes.find(n => n.idx === i);
+  if (err.pitchIdx != null) flags.push({ type: 'pitch', idx: err.pitchIdx, detail: `Sung ${err.cents < 0 ? 'lower' : 'higher'} than written (about ${Math.abs(err.cents)} cents)` });
+  if (err.rhythmIdx != null) flags.push({ type: 'rhythm', idx: err.rhythmIdx, detail: `Came in ${err.delay > 0 ? 'late' : 'early'} (about ${Math.round(Math.abs(err.delay) * 1000)} ms)` });
+  if (withWords && err.wordIdx != null) { const n = byIdx(err.wordIdx); flags.push({ type: 'words', idx: err.wordIdx, detail: `"${(n?.lyric || '').replace(/[-,.]/g, '')}" may be unclear` }); }
+  return flags.sort((a, b) => a.idx - b.idx);
+}
+function seedDB() {
+  const piece = buildSamplePiece();
+  const choirs = [{ id: 'c1', name: 'Concert Choir', desc: 'Mon and Thu 3:30 pm · Hall' }, { id: 'c2', name: 'Chamber Singers', desc: 'Wed 4 pm · Music Room 2' }];
+  const names = [['Mia Chen', 'Soprano', 'c1'], ['Ava Torres', 'Soprano', 'c1'], ['Leah Kim', 'Alto', 'c1'], ['Nora Patel', 'Alto', 'c1'], ['Ethan Brooks', 'Tenor', 'c1'], ['Sam Rivera', 'Tenor', 'c1'], ['Lucas Wright', 'Bass', 'c1'], ['Owen Diaz', 'Bass', 'c1'],
+    ['Grace Okafor', 'Soprano', 'c2'], ['Mia Chen', 'Soprano', 'c2'], ['Isla Novak', 'Alto', 'c2'], ['Leo Martins', 'Tenor', 'c2'], ['Ben Carter', 'Bass', 'c2']];
+  const students = names.map(([name, section, choirId], i) => ({ id: 's' + (i + 1), name, section, choirId }));
+  const assignments = [
+    { id: 'a1', choirId: 'c1', sections: { s2: 'Alto' }, name: 'Light on the Water · opening', pieceId: piece.id, start: 1, end: 4, due: dayISO(6), tempo: 84, createdAt: new Date(Date.now() - 4 * 864e5).toISOString() },
+    { id: 'a2', choirId: 'c1', sections: {}, name: 'Light on the Water · second phrase', pieceId: piece.id, start: 5, end: 8, due: dayISO(-2), tempo: 76, createdAt: new Date(Date.now() - 12 * 864e5).toISOString() },
+    { id: 'a3', choirId: 'c2', sections: { s10: 'Alto' }, name: 'Light on the Water · full piece', pieceId: piece.id, start: 1, end: 8, due: dayISO(9), tempo: 80, createdAt: new Date(Date.now() - 2 * 864e5).toISOString() }
+  ];
+  const subs = [];
+  const at = (daysAgo, h) => { const d = new Date(); d.setDate(d.getDate() - daysAgo); d.setHours(h, 15, 0, 0); return d.toISOString(); };
+  const mk = (aid, sid, when, seed, opts = {}) => {
+    const a = assignments.find(x => x.id === aid); const s = students.find(x => x.id === sid);
+    const sec = (a.sections && a.sections[sid]) || s.section;
+    const notes = phraseNotes(piece, sec, a);
+    const err = demoErrors(seed, notes);
+    const status = opts.couldnt ? 'couldnt' : 'checked';
+    subs.push({ id: uid(), assignmentId: aid, studentId: sid, section: sec, at: when, late: new Date(when) > dueEnd(a.due), remarks: opts.remarks || '', status, reason: opts.couldnt ? 'There was too much background noise to hear the notes clearly, so no flags are shown.' : '', flags: status === 'checked' ? demoFlags(err, notes, true) : [], demoSeed: seed, noisy: !!opts.couldnt, offset: 0.5, reviewed: !!opts.reviewed, reviewedAt: opts.reviewed ? when : null, conductorRemarks: opts.note || '', remarksAt: opts.note ? when : null });
+  };
+  mk('a1', 's1', at(3, 18), 11, { reviewed: true, remarks: 'First try, I was rushing a bit.', note: 'Good start! Slow down on "the water" and keep the long note on "trees" steady to the end.' });
+  mk('a1', 's1', at(0, 9), 12, { remarks: 'Tried to fix the long note on "trees".' });
+  mk('a1', 's3', at(1, 20), 21);
+  mk('a1', 's2', at(0, 7), 25, { remarks: 'First time singing the alto line!' });
+  mk('a1', 's5', at(1, 16), 31, { couldnt: true, remarks: 'Sorry, my brother was practising drums.' });
+  mk('a2', 's7', at(5, 19), 41, { reviewed: true, note: 'Solid bass line. Listen for the low G in bar 7, it was a little flat.' });
+  mk('a2', 's2', at(0, 8), 51, { remarks: 'Late, sorry! I was sick.' });
+  mk('a2', 's4', at(1, 21), 61);
+  mk('a3', 's9', at(0, 6), 71);
+  mk('a3', 's12', at(1, 19), 81, { reviewed: true, note: 'Lovely phrasing. Breathe after "trees" so you have air for the second line.' });
+  mk('a3', 's10', at(1, 17), 91, { remarks: 'Alto is fun but low for me.' });
+  return { v: 2, choirs, students, pieces: { [piece.id]: piece }, assignments, submissions: subs, me: 's1' };
+}
+function migrate(d) {
+  if (d && d.v === 1) { d.choirs = [{ id: 'c1', name: 'My choir' }]; d.students.forEach(x => x.choirId = 'c1'); d.assignments.forEach(a => { a.choirId = 'c1'; a.sections = {}; }); d.v = 2; }
+  return d;
+}
+function load() { try { const raw = localStorage.getItem(STORE_KEY); if (raw) { const d = migrate(JSON.parse(raw)); if (d && d.v === 2) return d; } } catch (e) { } return seedDB(); }
+function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(db)); } catch (e) { /* storage full or blocked: keep in memory */ } }
+db = load();
+const student = id => db.students.find(s => s.id === id);
+const assignment = id => db.assignments.find(a => a.id === id);
+const pieceOf = a => db.pieces[a.pieceId];
+const choir = id => db.choirs.find(c => c.id === id);
+const choirStudents = cid => db.students.filter(s => s.choirId === cid);
+const secFor = (a, sid) => (a && a.sections && a.sections[sid]) || student(sid)?.section;
+const subsFor = (aid, sid) => db.submissions.filter(s => s.assignmentId === aid && (!sid || s.studentId === sid)).sort((x, y) => new Date(y.at) - new Date(x.at));
+
+/* ---------- audio ---------- */
+let actx = null;
+function ac() { if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); return actx; }
+function tone(ctx, midi, t, dur, vol = 0.2) {
+  const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'triangle'; o.frequency.value = mtof(midi);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.04); g.gain.setValueAtTime(vol, t + dur - 0.1); g.gain.linearRampToValueAtTime(0, t + dur);
+  o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + dur + 0.05);
+}
+function click(ctx, t, accent) {
+  const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'square'; o.frequency.value = accent ? 1760 : 1100;
+  g.gain.setValueAtTime(accent ? 0.22 : 0.15, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
+  o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + 0.06);
+}
+async function synthTake(a, section, seed, noisy) {
+  const piece = pieceOf(a); const notes = phraseNotes(piece, section, a); const sung = notes.filter(n => n.midi != null);
+  const spb = 60 / a.tempo; const sb = (a.start - 1) * piece.beats; const off = 0.5;
+  const phraseBeats = (a.end - a.start + 1) * piece.beats;
+  const sr = 22050; const len = off + phraseBeats * spb + 0.6;
+  const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  const ctx = new OAC(1, Math.ceil(len * sr), sr);
+  const err = demoErrors(seed, notes);
+  const ev = sung.map(n => ({ n, t: off + (n.start - sb) * spb + (n.idx === err.rhythmIdx ? err.delay : 0), f: mtof(n.midi) * Math.pow(2, (n.idx === err.pitchIdx ? err.cents : 0) / 1200), end: off + (n.start + n.dur - sb) * spb - 0.05 }));
+  ev.forEach((e, k) => { const nx = ev[k + 1]; if (nx && nx.t < e.end + 0.02) e.end = nx.t - 0.03; });
+  const master = ctx.createGain(); master.gain.value = noisy ? 0.12 : 0.9; master.connect(ctx.destination);
+  for (const e of ev) {
+    const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = e.f;
+    const lfo = ctx.createOscillator(); lfo.frequency.value = 5.5; const lg = ctx.createGain(); lg.gain.value = e.f * 0.006; lfo.connect(lg).connect(o.frequency);
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1400; lp.Q.value = 0.7;
+    const g = ctx.createGain(); g.gain.setValueAtTime(0, e.t); g.gain.linearRampToValueAtTime(0.22, e.t + 0.06); g.gain.setValueAtTime(0.22, Math.max(e.t + 0.07, e.end - 0.05)); g.gain.linearRampToValueAtTime(0, e.end);
+    o.connect(lp).connect(g).connect(master); o.start(e.t); o.stop(e.end + 0.02); lfo.start(e.t); lfo.stop(e.end + 0.02);
+  }
+  const nb = ctx.createBuffer(1, Math.ceil(len * sr), sr); const nd = nb.getChannelData(0); const rnd = mulberry32(seed * 7 + 3);
+  for (let i = 0; i < nd.length; i++) nd[i] = (rnd() * 2 - 1) * (noisy ? 0.35 : 0.004);
+  const ns = ctx.createBufferSource(); ns.buffer = nb; ns.connect(ctx.destination); ns.start(0);
+  return await ctx.startRendering();
+}
+function wavBlob(buffer) {
+  const ch = buffer.getChannelData(0), sr = buffer.sampleRate, n = ch.length;
+  const ab = new ArrayBuffer(44 + n * 2), v = new DataView(ab);
+  const w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
+  for (let i = 0; i < n; i++) { const s = Math.max(-1, Math.min(1, ch[i])); v.setInt16(44 + i * 2, s < 0 ? s * 0x8000 : s * 0x7FFF, true); }
+  return new Blob([ab], { type: 'audio/wav' });
+}
+const audioCache = {};
+async function subAudioUrl(sub) {
+  if (audioCache[sub.id]) return audioCache[sub.id];
+  if (sub.audio) return (audioCache[sub.id] = sub.audio);
+  if (sub.demoSeed != null) { const a = assignment(sub.assignmentId); const s = student(sub.studentId); const buf = await synthTake(a, sub.section || secFor(a, s.id), sub.demoSeed, sub.noisy); return (audioCache[sub.id] = URL.createObjectURL(wavBlob(buf))); }
+  return null;
+}
+
+/* ---------- pitch and rhythm check ---------- */
+function analyzeTake(buffer, offset, a, section, latencyTol) {
+  const piece = pieceOf(a); const notes = phraseNotes(piece, section, a).filter(n => n.midi != null);
+  const spb = 60 / a.tempo; const sb = (a.start - 1) * piece.beats;
+  const src = buffer.getChannelData(0); const fac = Math.max(1, Math.round(buffer.sampleRate / 16000)); const sr = buffer.sampleRate / fac;
+  const data = new Float32Array(Math.floor(src.length / fac)); for (let i = 0; i < data.length; i++) { let s = 0; for (let j = 0; j < fac; j++) s += src[i * fac + j]; data[i] = s / fac; }
+  const frame = Math.floor(0.045 * sr), hop = Math.floor(0.02 * sr);
+  const minLag = Math.floor(sr / 1100), maxLag = Math.floor(sr / 70);
+  const track = [];
+  const tEnd = offset + ((a.end - a.start + 1) * piece.beats) * spb + 0.3;
+  let rmsSum = 0, rmsN = 0;
+  for (let st = Math.max(0, Math.floor((offset - 0.4) * sr)); st + frame < data.length && st / sr < tEnd; st += hop) {
+    let e = 0; for (let i = 0; i < frame; i++) e += data[st + i] * data[st + i];
+    const rms = Math.sqrt(e / frame); rmsSum += rms; rmsN++;
+    let f = null;
+    if (rms > 0.008) {
+      const r = new Float32Array(maxLag + 2);
+      for (let lag = minLag - 1; lag <= maxLag + 1; lag++) { let c = 0, e1 = 0, e2 = 0; for (let i = 0; i < frame - lag; i++) { const x = data[st + i], y = data[st + i + lag]; c += x * y; e1 += x * x; e2 += y * y; } r[lag] = c / Math.sqrt(e1 * e2 + 1e-12); }
+      let best = 0; for (let lag = minLag; lag <= maxLag; lag++) if (r[lag] > best) best = r[lag];
+      if (best > 0.75) {
+        let lag = minLag; while (lag < maxLag && r[lag] > 0.3) lag++;
+        for (; lag <= maxLag; lag++) { if (r[lag] >= 0.9 * best && r[lag] >= r[lag - 1] && r[lag] >= r[lag + 1]) break; }
+        if (lag <= maxLag) { const d = r[lag - 1] - 2 * r[lag] + r[lag + 1]; const sh = d ? 0.5 * (r[lag - 1] - r[lag + 1]) / d : 0; f = sr / (lag + sh); }
+      }
+    }
+    track.push({ t: st / sr + frame / sr / 2, f, rms });
+  }
+  const avgRms = rmsN ? rmsSum / rmsN : 0;
+  if (avgRms < 0.006) return { status: 'silent' };
+  const cents = (f, midi) => { let c = 1200 * Math.log2(f / mtof(midi)); c = ((c % 1200) + 1800) % 1200 - 600; return c; };
+  const flags = []; let voicedNotes = 0;
+  notes.forEach((n, k) => {
+    const on = offset + (n.start - sb) * spb, dur = n.dur * spb;
+    const win = track.filter(p => p.t >= on + 0.25 * dur && p.t <= on + 0.85 * dur && p.f);
+    if (win.length < 2) { flags.push({ type: 'rhythm', idx: n.idx, detail: 'Not heard (missing, very quiet or cut short)' }); return; }
+    voicedNotes++;
+    const cs = win.map(p => cents(p.f, n.midi)).sort((x, y) => x - y); const med = cs[Math.floor(cs.length / 2)];
+    if (Math.abs(med) > 55) flags.push({ type: 'pitch', idx: n.idx, detail: `Sung ${med < 0 ? 'lower' : 'higher'} than written (about ${Math.round(Math.abs(med) / 5) * 5} cents)` });
+    const prev = notes[k - 1];
+    if (prev && prev.midi !== n.midi && Math.abs(med) <= 55) {
+      const cand = track.filter(p => p.t >= on - 0.4 && p.t <= on + 0.5);
+      let hit = null;
+      for (let i = 0; i < cand.length - 1; i++) { const p = cand[i], q = cand[i + 1]; if (p.f && q.f && Math.abs(cents(p.f, n.midi)) < 70 && Math.abs(cents(q.f, n.midi)) < 70) { hit = p.t - 0.02; break; } }
+      if (hit != null) { const d = hit - on; if (Math.abs(d) > latencyTol) flags.push({ type: 'rhythm', idx: n.idx, detail: `Came in ${d > 0 ? 'late' : 'early'} (about ${Math.round(Math.abs(d) * 100) * 10} ms)` }); }
+    }
+  });
+  if (voicedNotes < notes.length * 0.4) return { status: 'couldnt', reason: 'There was too much background noise, or the singing was too quiet, to follow the notes. No flags are shown.', flags: [] };
+  return { status: 'checked', flags: flags.sort((x, y) => x.idx - y.idx) };
+}
+
+/* ---------- staff drawing ---------- */
+function staffSVG(piece, section, a, opt = {}) {
+  const part = piece.parts[section]; const beats = piece.beats;
+  const sb = (a.start - 1) * beats, eb = a.end * beats;
+  const bw = 44, left = 66, top = 44, H = 160;
+  const W = Math.round(left + (eb - sb) * bw + 24);
+  const X = b => left + (b - sb) * bw + 16;
+  const clef = section === 'Bass' ? 'bass' : section === 'Tenor' ? 'tenor' : 'treble';
+  const ref = clef === 'bass' ? 18 : clef === 'tenor' ? 23 : 30;
+  const bottom = top + 40;
+  const flags = opt.flags || [];
+  let s = `<svg class="staff" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(section)} part, measures ${a.start} to ${a.end}">`;
+  for (let i = 0; i < 5; i++) s += `<line class="sl" x1="8" x2="${W - 8}" y1="${top + i * 10}" y2="${top + i * 10}"/>`;
+  if (clef === 'bass') s += `<text x="12" y="${top + 26}" font-size="34" fill="#344054">𝄢</text>`;
+  else s += `<text x="10" y="${top + 37}" font-size="48" fill="#344054">𝄞</text>${clef === 'tenor' ? `<text x="24" y="${top + 58}" font-size="11" fill="#344054">8</text>` : ''}`;
+  s += `<text x="46" y="${top + 18}" font-size="15" font-weight="700" fill="#344054">${beats}</text><text x="46" y="${top + 38}" font-size="15" font-weight="700" fill="#344054">4</text>`;
+  for (let m = a.start; m <= a.end; m++) {
+    const xs = left + ((m - 1) * beats - sb) * bw, xe = left + (m * beats - sb) * bw;
+    s += `<text x="${xs + 6}" y="${top - 14}" font-size="11" fill="#667085">${m}</text>`;
+    s += `<line class="bl" x1="${xe}" x2="${xe}" y1="${top}" y2="${bottom}"/>`;
+  }
+  part.forEach((n, i) => {
+    if (n.m < a.start || n.m > a.end) return;
+    const x = X(n.start);
+    if (n.midi == null) {
+      if (n.dur >= beats) { const mx = left + ((n.m - 1) * beats - sb + beats / 2) * bw; s += `<rect x="${mx - 7}" y="${top + 10}" width="14" height="5" fill="#344054"/>`; }
+      else s += `<text x="${x - 4}" y="${top + 26}" font-size="22" fill="#344054">𝄽</text>`;
+      return;
+    }
+    const d = n.oct * 7 + STEP_IDX[n.step]; const y = bottom - (d - ref) * 5;
+    const nf = flags.filter(f => f.idx === i);
+    const col = nf.some(f => f.type === 'pitch') ? 'var(--pitch)' : nf.some(f => f.type === 'rhythm') ? 'var(--pri)' : '#101828';
+    s += `<g class="note" data-action="note" data-idx="${i}" data-beat="${n.start}" tabindex="0" role="button" aria-label="${esc(noteName(n))}${n.lyric ? ', ' + esc(n.lyric) : ''}">`;
+    s += `<rect x="${x - 14}" y="${top - 30}" width="28" height="${H - top + 24}" fill="transparent"/>`;
+    for (let ly = bottom + 10; ly <= y; ly += 10) s += `<line x1="${x - 11}" x2="${x + 11}" y1="${ly}" y2="${ly}" stroke="#475467"/>`;
+    for (let ly = top - 10; ly >= y; ly -= 10) s += `<line x1="${x - 11}" x2="${x + 11}" y1="${ly}" y2="${ly}" stroke="#475467"/>`;
+    if (n.alter) s += `<text x="${x - 20}" y="${y + 5}" font-size="15" fill="${col}">${n.alter > 0 ? '♯' : '♭'}</text>`;
+    const hollow = n.dur >= 2;
+    s += `<ellipse class="head" cx="${x}" cy="${y}" rx="6.5" ry="4.6" transform="rotate(-20 ${x} ${y})" fill="${hollow ? '#fff' : col}" stroke="${col}" stroke-width="${hollow ? 1.8 : 1}"/>`;
+    if (n.dur < 4) { const up = y >= top + 20; s += up ? `<line x1="${x + 5.8}" x2="${x + 5.8}" y1="${y - 1}" y2="${y - 32}" stroke="${col}" stroke-width="1.4"/>` : `<line x1="${x - 5.8}" x2="${x - 5.8}" y1="${y + 1}" y2="${y + 32}" stroke="${col}" stroke-width="1.4"/>`; }
+    if (n.dur === 3 || n.dur === 1.5) s += `<circle cx="${x + 11}" cy="${(y - top) % 10 === 0 ? y - 4 : y}" r="1.8" fill="${col}"/>`;
+    if (n.lyric) s += `<text x="${x}" y="${H - 14}" font-size="13" text-anchor="middle" fill="#344054"${nf.some(f => f.type === 'words') ? ' text-decoration="underline" style="text-decoration-style:dashed"' : ''}>${esc(n.lyric)}</text>`;
+    nf.forEach((f, k) => {
+      const bx = x - 9 + (k - (nf.length - 1) / 2) * 22, by = 2; const L = f.type === 'pitch' ? 'P' : f.type === 'rhythm' ? 'R' : 'W';
+      if (L === 'P') s += `<circle cx="${bx + 9}" cy="${by + 9}" r="9" fill="var(--pitch)"/>`;
+      else if (L === 'R') s += `<rect x="${bx}" y="${by}" width="18" height="18" rx="4" fill="var(--pri)"/>`;
+      else s += `<rect x="${bx + .75}" y="${by + .75}" width="16.5" height="16.5" rx="4" fill="#fff" stroke="#344054" stroke-dasharray="3 2" stroke-width="1.5"/>`;
+      s += `<text x="${bx + 9}" y="${by + 13}" font-size="11" font-weight="700" text-anchor="middle" fill="${L === 'W' ? '#101828' : '#fff'}">${L}</text>`;
+    });
+    s += '</g>';
+  });
+  if (!opt.noHead) s += `<line id="playhead" x1="${X(sb) - 8}" x2="${X(sb) - 8}" y1="${top - 22}" y2="${bottom + 16}" stroke="var(--pri)" stroke-width="2.5" opacity="${opt.showHead ? 1 : 0}"/>`;
+  return s + '</svg>';
+}
+function headTo(beat, a, piece, follow) {
+  const ph = $('#playhead'); if (!ph) return;
+  const sb = (a.start - 1) * piece.beats; const x = 74 + (beat - sb) * 44;
+  ph.setAttribute('x1', x); ph.setAttribute('x2', x); ph.setAttribute('opacity', 1);
+  if (follow) { const w = $('.staff-wrap'); if (w) w.scrollLeft = Math.max(0, x - w.clientWidth / 3); }
+}
+
+/* ---------- app state ---------- */
+let route = { role: 'conductor', view: 'dash', params: {} };
+try { const r = JSON.parse(localStorage.getItem(STORE_KEY + '-route') || 'null'); if (r && r.role) route = { role: r.role, view: r.role === 'student' ? 'dash' : 'dash', params: {} }; } catch (e) { }
+const ui = { print: { choir: 'all', section: 'All', aid: 'all', latestOnly: true, scores: true, missing: true }, create: null, cls: { name: '', section: 'Soprano', err: '', filter: 'All', sel: null, confirm: false, choir: null, choirForm: null, choirName: '', choirDesc: '', confirmChoir: false, delMode: 'move', delTarget: '', edit: null, bulk: false, picked: [], bulkSection: 'Alto', bulkChoir: '', bulkConfirm: false, bulkErr: '' }, dashChoir: 'all', parts: null, rec: null, review: { player: null } };
+const app = $('#app');
+
+function go(view, params = {}, opts = {}) {
+  stopAllAudio();
+  route.view = view; route.params = params;
+  if (view === 'create' && !opts.keep) ui.create = newCreate();
+  render();
+  window.scrollTo(0, 0);
+  try { localStorage.setItem(STORE_KEY + '-route', JSON.stringify({ role: route.role })); } catch (e) { }
+}
+let undoSnap = null;
+function snapshot() { return JSON.stringify(db); }
+function toastUndo(msg, snap) { undoSnap = snap; const t = $('#toast'); t.innerHTML = `${esc(msg)}<button type="button" data-action="undo">Undo</button>`; t.classList.add('show'); clearTimeout(toast._t); toast._t = setTimeout(() => { t.classList.remove('show'); undoSnap = null; }, 10000); }
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 2600); }
+
+function renderNav() {
+  $('#role-conductor').setAttribute('aria-pressed', route.role === 'conductor');
+  $('#role-student').setAttribute('aria-pressed', route.role === 'student');
+  const items = route.role === 'conductor'
+    ? [['dash', 'Dashboard', ICON.home], ['create', 'New assignment', ICON.newbox], ['class', 'Class list', ICON.users], ['print', 'Reports', ICON.printer]]
+    : [['dash', 'My assignments', ICON.home], ['record', 'Record', ICON.mic]];
+  const cur = (route.view === 'review' || route.view === 'parts') ? 'dash' : route.view;
+  $('#nav').innerHTML = items.map(([v, label, ic]) => `<button type="button" data-action="nav" data-view="${v}" ${cur === v ? 'aria-current="page"' : ''}>${ic}<span>${label}</span></button>`).join('');
+  document.body.classList.add('has-nav');
+}
+function render() {
+  renderNav();
+  let html;
+  if (route.role === 'conductor') html = route.view === 'create' ? viewCreate() : route.view === 'review' ? viewReview() : route.view === 'class' ? viewClass() : route.view === 'print' ? viewPrint() : route.view === 'parts' ? viewParts() : viewCondDash();
+  else html = route.view === 'record' ? viewRecord() : viewStuDash();
+  app.innerHTML = html;
+  afterRender();
+}
+function afterRender() {
+  if (route.view === 'review') setupReviewPlayer();
+  if (route.view === 'record' && ui.rec?.take?.url) setupTakePlayer();
+}
+
+/* ---------- conductor: dashboard ---------- */
+function viewCondDash() {
+  const today = new Date();
+  const cf = choir(ui.dashChoir) ? ui.dashChoir : (ui.dashChoir = 'all');
+  const inC = a => !!a && (cf === 'all' || a.choirId === cf);
+  const multi = db.choirs.length > 1;
+  const waiting = db.submissions.filter(s => !s.reviewed && student(s.studentId) && inC(assignment(s.assignmentId))).sort((x, y) => new Date(y.at) - new Date(x.at));
+  const lateN = db.submissions.filter(s => s.late && !s.reviewed && inC(assignment(s.assignmentId))).length;
+  const asgs = db.assignments.filter(inC);
+  const open = asgs.filter(a => dueEnd(a.due) >= today).length;
+  const head = `<div class="page-head"><div class="stack-s" style="gap:4px"><span class="eyebrow">Conductor</span><h1>Dashboard</h1></div><div class="row"><button class="btn" data-action="print-open" data-s="All" data-choir="${cf}">${ICON.printer}Print report</button><button class="btn btn-primary" data-action="nav" data-view="create">${ICON.plus}New assignment</button></div></div>`;
+  const choirBar = multi ? `<div class="filter" role="group" aria-label="Choir">${[['all', 'All choirs'], ...db.choirs.map(c => [c.id, c.name])].map(([id, n]) => `<button type="button" data-action="dash-choir" data-id="${id}" aria-pressed="${cf === id}">${esc(n)}</button>`).join('')}</div>` : '';
+  if (!asgs.length) {
+    return head + `<div class="stack">${choirBar}<div class="cols"><section class="card empty"><span class="icon">${ICON.music}</span><h2>No assignments${cf !== 'all' ? ' for ' + esc(choir(cf).name) : ''} yet</h2><p>Upload a MusicXML piece, pick a phrase, and set a due date and tempo. Your students will see it on their dashboard.</p><button class="btn btn-primary" data-action="nav" data-view="create">Create an assignment</button></section>
+    <section class="card dashed row" style="flex-wrap:nowrap">${ICON.users}<p class="small" style="flex:1">${db.students.length ? `You have ${db.students.length} students in ${db.choirs.length} choir${db.choirs.length > 1 ? 's' : ''}.` : 'Tip: add your choirs and singers first.'}</p><button class="btn btn-ghost" data-action="nav" data-view="class">Class list</button></section></div></div>`;
+  }
+  const stats = `<div class="stats"><div class="stat"><b style="color:var(--pri)">${waiting.length}</b><span>To review</span></div><div class="stat"><b style="color:var(--warn)">${lateN}</b><span>Late, unreviewed</span></div><div class="stat"><b>${open}</b><span>Open assignments</span></div></div>`;
+  const wl = waiting.length ? `<div class="tile-list">${waiting.slice(0, 8).map(s => { const st = student(s.studentId), a = assignment(s.assignmentId); const sec = s.section || secFor(a, st.id); return `<button class="tile" data-action="open-review" data-id="${s.id}"><span class="avatar">${esc(initials(st.name))}</span><span class="item-body"><span class="item-title">${esc(st.name)} · ${esc(sec)}</span><span class="small">${multi && cf === 'all' ? esc(choir(a.choirId)?.name || '') + ' · ' : ''}${esc(a.name)} · ${ago(s.at)}</span></span>${s.status === 'couldnt' ? '<span class="chip">Couldn\'t check</span>' : ''}${s.late ? '<span class="chip warn">Late</span>' : ''}${ICON.chev}</button>`; }).join('')}</div>`
+    : `<div class="card empty" style="padding:24px"><span class="icon" style="width:48px;height:48px;background:var(--ok-s);color:var(--ok)">${ICON.check}</span><h2 style="font-size:17px">All caught up</h2><p class="small">New submissions will appear here.</p></div>`;
+  const al = [...asgs].sort((x, y) => x.due.localeCompare(y.due)).reverse().map(a => {
+    const members = choirStudents(a.choirId); const total = members.length;
+    const subs = subsFor(a.id); const who = new Set(subs.map(s => s.studentId)); const late = subs.filter(s => s.late).length; const past = dueEnd(a.due) < today;
+    const pct = total ? Math.round(who.size / total * 100) : 0;
+    const changed = Object.keys(a.sections || {}).filter(id => student(id) && student(id).choirId === a.choirId && a.sections[id] !== student(id).section).length;
+    return `<div class="card stack-s"><div class="row between" style="align-items:flex-start;flex-wrap:nowrap"><div class="stack-s" style="gap:2px"><strong style="font-size:16px">${esc(a.name)}</strong><span class="small">${multi ? esc(choir(a.choirId)?.name || '') + ' · ' : ''}mm. ${a.start}–${a.end} · ${a.tempo} bpm${changed ? ` · ${changed} part change${changed > 1 ? 's' : ''}` : ''}</span></div><span class="chip ${past ? 'warn' : 'pri'}">${past ? 'Past due' : 'Due ' + fmtDay(a.due)}</span></div>
+    <div class="bar" aria-hidden="true"><i style="width:${pct}%"></i></div>
+    <span class="small">${who.size} of ${total} students submitted${late ? ` · ${late} late` : ''}</span>
+    <div class="row"><button class="btn" data-action="edit-parts" data-id="${a.id}">Voice parts</button>${subs.length ? `<button class="btn btn-soft" data-action="review-assignment" data-id="${a.id}">Review submissions</button>` : '<span class="muted">No submissions yet</span>'}</div></div>`;
+  }).join('');
+  return head + `<div class="stack">${choirBar}${stats}<div class="cols"><section class="stack-s"><div class="section-title"><h2>Waiting for review</h2><span class="muted">Newest first</span></div>${wl}</section><section class="stack-s"><div class="section-title"><h2>Assignments</h2></div>${al}</section></div></div>`;
+}
+
+/* ---------- conductor: create assignment ---------- */
+function newCreate() { return { choirId: (choir(ui.cls.choir) ? ui.cls.choir : db.choirs[0]?.id) || null, parts: {}, name: '', piece: null, fileError: null, start: null, end: null, pickStage: 0, due: '', tempo: '', errors: {}, tried: false }; }
+function createErrors(c) {
+  const e = {};
+  if (!c.name.trim()) e.name = 'Give the assignment a name.';
+  if (!c.piece) e.piece = 'Upload a MusicXML file, or use the sample piece.';
+  else {
+    if (c.start == null || c.end == null) e.range = 'Pick the first and last measure of the phrase.';
+    else if (c.start < 1 || c.end > c.piece.measures) e.range = `Measures must be between 1 and ${c.piece.measures}.`;
+    else if (c.end < c.start) e.range = 'The end measure must come after the start measure.';
+  }
+  if (!choir(c.choirId)) e.choir = 'Choose a choir. Create one in the Class list if you have none.';
+  else if (c.piece) { const miss = choirStudents(c.choirId).filter(x => !(c.parts[x.id] || (c.piece.parts[x.section] ? x.section : ''))).length; if (miss) e.parts = `Choose a part for ${miss} student${miss > 1 ? 's' : ''} whose section isn't in this piece.`; }
+  if (!c.due) e.due = 'Choose a due date.';
+  const t = Number(c.tempo); if (!c.tempo) e.tempo = 'Set a tempo.'; else if (!(t >= 30 && t <= 240)) e.tempo = 'Use a tempo between 30 and 240 bpm.';
+  return e;
+}
+function viewCreate() {
+  const c = ui.create || (ui.create = newCreate());
+  const E = c.tried ? c.errors : {};
+  const n = Object.keys(E).length;
+  const done = [!!c.piece, c.piece && c.start != null && c.end != null && c.end >= c.start, !!c.due && !!c.tempo].filter(Boolean).length;
+  const label = done === 3 && c.name ? 'All steps done · ready to publish' : !c.piece ? 'Step 1 of 3 · Upload the score' : (c.start == null || c.end == null || c.end < c.start) ? 'Step 2 of 3 · Pick the phrase' : 'Step 3 of 3 · Due date and tempo';
+  const segs = [0, 1, 2].map(i => `<span style="flex:1;height:4px;border-radius:2px;background:${i < done ? 'var(--pri)' : i === done ? '#A4ABF5' : 'var(--line)'}"></span>`).join('');
+  let score;
+  if (c.fileError) {
+    score = `<div class="banner err" role="alert">${ICON.alert}<div class="stack-s" style="gap:8px"><div><strong>${esc(c.fileError.title)}</strong><span>${esc(c.fileError.msg)}</span></div><div class="row"><label for="file-input" class="btn btn-danger" style="background:#fff">Choose another file</label><button class="btn btn-ghost" data-action="use-sample">Use the sample piece</button></div></div></div>`;
+  } else if (c.piece) {
+    const p = c.piece; const secs = SECTIONS.filter(s => p.parts[s]);
+    score = `<div class="file-row"><span class="file-ic">${ICON.music}</span><div class="item-body"><span class="item-title" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(p.fileName)}</span><span class="small">${esc(p.title)} · ${p.measures} measures</span></div><label for="file-input" class="btn btn-ghost">Replace</label></div>
+    <div class="row" style="gap:8px">${secs.map(s => `<span class="chip ok">${ICON.check}${s}</span>`).join('')}<span class="chip ok">${ICON.check}Lyrics found</span>${secs.length < 4 ? `<span class="chip warn">No ${SECTIONS.find(s => !p.parts[s])} part</span>` : ''}</div>`;
+  } else {
+    score = `<div class="drop" id="drop">${'<span class="empty" style="padding:0"><span class="icon" style="width:48px;height:48px">' + ICON.upload + '</span></span>'}<strong>Upload the piece</strong><span class="small">A .musicxml or .xml file with lyrics and named voice parts</span><div class="row" style="justify-content:center"><label for="file-input" class="btn">Choose file</label><button class="btn btn-ghost" data-action="use-sample">Use the sample piece</button></div><button class="btn btn-ghost" data-action="download-sample" style="min-height:36px;font-size:13px">Download the sample as MusicXML</button></div>`;
+  }
+  let phrase;
+  if (!c.piece) phrase = `<div class="row" style="padding:16px;border-radius:12px;background:#F9FAFB;color:var(--text3);flex-wrap:nowrap">${ICON.music}<p style="font-size:14px">Upload a score first. Its measures will show here so you can pick the phrase.</p></div>`;
+  else {
+    const bad = E.range && c.start != null && c.end != null && c.end < c.start;
+    const chips = Array.from({ length: c.piece.measures }, (_, i) => i + 1).map(m => {
+      let cls = '';
+      if (bad && (m === c.start || m === c.end)) cls = 'bad';
+      else if (c.start != null && c.end != null && c.end >= c.start) cls = (m === c.start || m === c.end) ? 'end' : (m > c.start && m < c.end ? 'in' : '');
+      else if (m === c.start) cls = 'end';
+      return `<button type="button" class="${cls}" data-action="measure" data-m="${m}" aria-pressed="${cls === 'end' || cls === 'in'}" aria-label="Measure ${m}">${m}</button>`;
+    }).join('');
+    phrase = `<p class="small">${c.pickStage === 1 ? 'Now tap the last measure of the phrase.' : 'Tap the first measure, then the last.'}</p><div class="measures">${chips}</div>
+    <div class="grid2"><div class="field"><label for="c-start">Start measure</label><input class="input" id="c-start" type="number" min="1" max="${c.piece.measures}" value="${c.start ?? ''}" data-input="create.start" ${E.range ? 'aria-invalid="true"' : ''}></div><div class="field"><label for="c-end">End measure</label><input class="input" id="c-end" type="number" min="1" max="${c.piece.measures}" value="${c.end ?? ''}" data-input="create.end" ${E.range ? 'aria-invalid="true"' : ''}></div></div>
+    ${E.range ? `<p class="err-text">${esc(E.range)}</p>` : ''}`;
+  }
+  const meta = c.piece && c.start != null && c.end != null && c.end >= c.start ? `mm. ${c.start}–${c.end} · ${c.end - c.start + 1} measure${c.end > c.start ? 's' : ''}` : c.piece ? 'Choose a range' : 'Waiting for score';
+  const choirField = db.choirs.length ? `<div class="field"><label for="c-choir">Choir</label><select class="select" id="c-choir" data-change="create-choir" ${E.choir ? 'aria-invalid="true"' : ''}>${db.choirs.map(x => `<option value="${x.id}" ${x.id === c.choirId ? 'selected' : ''}>${esc(x.name)} (${choirStudents(x.id).length} students)</option>`).join('')}</select>${E.choir ? `<p class="err-text">${esc(E.choir)}</p>` : '<span class="hint">Only students in this choir see the assignment.</span>'}</div>` : `<p class="err-text">Create a choir in the Class list first.</p>`;
+  const partsCard = c.piece && choir(c.choirId) ? `<section class="card stack"><div class="row between"><h2>4 · Voice parts</h2><button class="btn btn-ghost" data-action="create-reset-parts">Use class list sections</button></div><p class="hint">Each student sings their class-list section unless you change it here, for this assignment only.</p>${partsTable(c.choirId, c.piece, c.parts, 'create-part')}${E.parts ? `<p class="err-text">${esc(E.parts)}</p>` : ''}</section>` : '';
+  return `<div style="max-width:720px;margin:0 auto" class="stack">
+  <div class="stack-s"><button class="btn btn-ghost" style="align-self:flex-start;padding-left:4px" data-action="nav" data-view="dash">${ICON.back}Dashboard</button>
+  <div style="display:flex;gap:6px" aria-hidden="true">${segs}</div><p class="small">${label}</p></div>
+  ${n ? `<div class="banner err" role="alert">${ICON.alert}<div><strong>${n} thing${n > 1 ? 's' : ''} to fix before publishing</strong><span>${Object.values(E).map(esc).join(' ')}</span></div></div>` : ''}
+  <div class="stack-s" style="gap:6px"><h1>Create an assignment</h1><p class="sub">Students see it on their dashboard with the due date, and record their own part.</p></div>
+  <section class="card stack">${choirField}<div class="field"><label for="c-name">Assignment name</label><input class="input" id="c-name" type="text" placeholder="e.g. Opening phrase, bars 1–4" value="${esc(c.name)}" data-input="create.name" ${E.name ? 'aria-invalid="true"' : ''}>${E.name ? `<p class="err-text">${esc(E.name)}</p>` : ''}</div></section>
+  <section class="card stack"><div class="row between"><h2>1 · Score</h2><span class="muted">MusicXML only</span></div>${score}${E.piece && !c.fileError ? `<p class="err-text">${esc(E.piece)}</p>` : ''}</section>
+  <section class="card stack"><div class="row between"><h2>2 · Phrase</h2><span class="muted">${meta}</span></div>${phrase}</section>
+  <section class="card stack"><h2>3 · Due date and tempo</h2>
+    <div class="grid2"><div class="field"><label for="c-due">Due date</label><input class="input" id="c-due" type="date" value="${esc(c.due)}" data-input="create.due" ${E.due ? 'aria-invalid="true"' : ''}>${E.due ? `<p class="err-text">${esc(E.due)}</p>` : ''}</div>
+    <div class="field"><label for="c-tempo">Tempo (beats per minute)</label><input class="input" id="c-tempo" type="number" min="30" max="240" inputmode="numeric" placeholder="e.g. 80" value="${esc(c.tempo)}" data-input="create.tempo" ${E.tempo ? 'aria-invalid="true"' : ''}>${E.tempo ? `<p class="err-text">${esc(E.tempo)}</p>` : ''}</div></div>
+    <p class="hint" style="padding:12px 14px;border-radius:10px;background:#F9FAFB">Students can't change the tempo. Recordings sent after the due date are still accepted and marked late.</p></section>
+  ${partsCard}
+  <div class="row" style="justify-content:flex-end"><button class="btn btn-lg" data-action="nav" data-view="dash">Cancel</button><button class="btn btn-primary btn-lg" data-action="publish">Publish to students</button></div>
+  </div>`;
+}
+
+/* ---------- conductor: review ---------- */
+function reviewQueue(aid) {
+  const latest = {}; subsFor(aid).forEach(s => { if (!latest[s.studentId]) latest[s.studentId] = s; });
+  return Object.values(latest).filter(s => student(s.studentId)).sort((x, y) => student(x.studentId).name.localeCompare(student(y.studentId).name));
+}
+function viewReview() {
+  const sub = db.submissions.find(s => s.id === route.params.id);
+  if (!sub) return `<section class="card empty"><span class="icon">${ICON.music}</span><h2>Submission not found</h2><p>It may have been removed.</p><button class="btn btn-primary" data-action="nav" data-view="dash">Back to dashboard</button></section>`;
+  const st = student(sub.studentId), a = assignment(sub.assignmentId), piece = pieceOf(a);
+  const mine = subsFor(a.id, st.id);
+  const q = reviewQueue(a.id); const qi = q.findIndex(s => s.studentId === st.id);
+  const sec = sub.section || secFor(a, st.id); const hasPart = !!piece.parts[sec];
+  const cnt = t => sub.flags.filter(f => f.type === t).length;
+  const flagsHTML = sub.status === 'couldnt'
+    ? `<section class="banner warn" role="status">${ICON.warn}<div class="stack-s" style="gap:6px"><strong style="font-size:17px">Couldn't check this recording</strong><span>${esc(sub.reason)} You can still listen to it.</span><span style="font-size:14px">Ask ${esc(st.name.split(' ')[0])} to record again somewhere quieter, with headphones on.</span></div></section>`
+    : `<section class="card stack-s"><div class="row between"><h2>Flags</h2><span class="muted">${cnt('pitch')} pitch · ${cnt('rhythm')} rhythm · ${cnt('words')} words</span></div>
+      ${sub.flags.length ? `<div class="list">${sub.flags.map(f => { const n = piece.parts[sec][f.idx]; const L = f.type === 'pitch' ? 'P' : f.type === 'rhythm' ? 'R' : 'W'; return `<div class="item" style="cursor:default"><span class="badge ${L}">${L}</span><span class="item-body"><span class="item-title">m. ${n.m}, beat ${Math.round((n.start % piece.beats) + 1)}${n.lyric ? ` · "${esc(n.lyric.replace(/-$/, ''))}"` : ''}</span><span class="small">${esc(f.detail)}${f.type === 'words' ? ' · hint' : ''}</span></span><button class="btn btn-icon" data-action="play-from" data-beat="${n.start}" aria-label="Play from measure ${n.m}">${ICON.play}</button></div>`; }).join('')}</div>`
+      : `<div class="banner ok">${ICON.check}<div><strong>No flags</strong><span>This take matched the written pitches and rhythm.</span></div></div>`}</section>`;
+  return `<div class="stack">
+  <button class="btn btn-ghost" style="align-self:flex-start;padding-left:4px" data-action="nav" data-view="dash">${ICON.back}Dashboard</button>
+  <section class="card row" style="gap:14px 18px"><span class="avatar lg">${esc(initials(st.name))}</span><div class="item-body" style="min-width:180px"><h1 style="font-size:22px">${esc(st.name)}</h1><span class="small">${esc(sec)}${sec !== st.section ? ' (class list: ' + esc(st.section) + ')' : ''} · ${esc(choir(a.choirId)?.name || '')} · ${esc(a.name)} · mm. ${a.start}–${a.end} · ${a.tempo} bpm</span></div>
+    <div class="row">${sub.late ? '<span class="chip warn">Late</span>' : '<span class="chip ok">On time</span>'}<span class="chip ${sub.reviewed ? 'ok' : ''}" id="rv-chip">${sub.reviewed ? 'Reviewed' : 'Not reviewed'}</span><div class="field" style="min-width:220px"><label for="r-sub" class="sr">Submission</label><select class="select" id="r-sub" data-change="review-sub">${mine.map((s, i) => `<option value="${s.id}" ${s.id === sub.id ? 'selected' : ''}>Submission ${mine.length - i} of ${mine.length} · ${fmtWhen(s.at)}</option>`).join('')}</select></div></div></section>
+  <div class="cols">
+    <div class="stack">
+      <section class="card stack-s"><div class="player"><button class="btn btn-primary btn-icon" id="pl-btn" data-action="play-toggle" aria-label="Play recording" style="width:48px;height:48px;border-radius:24px">${ICON.play}</button><div class="track" id="pl-track" data-action="seek"><div class="bar"><i id="pl-bar"></i></div></div><span class="time" id="pl-time">0:00</span></div><p class="muted" id="pl-note">Loading recording…</p></section>
+      <section class="card stack-s"><div class="row between"><h2>${esc(sec)} part · mm. ${a.start}–${a.end}</h2>${sub.status === 'checked' ? `<div class="legend"><span class="row" style="gap:6px"><span class="badge P">P</span>Pitch</span><span class="row" style="gap:6px"><span class="badge R">R</span>Rhythm</span><span class="row" style="gap:6px"><span class="badge W">W</span>Words (hint)</span></div>` : ''}</div>
+        ${hasPart ? `<div class="staff-wrap">${staffSVG(piece, sec, a, { flags: sub.status === 'checked' ? sub.flags : [] })}</div><p class="muted">Tap a note to play the recording from there.</p>` : `<p class="small">This piece has no ${esc(sec)} part.</p>`}</section>
+    </div>
+    <div class="stack">${flagsHTML}
+      <section class="card stack-s"><h2>Student remarks</h2><p style="color:#344054">${sub.remarks ? esc(sub.remarks) : '<span class="muted">No remarks</span>'}</p></section>
+      <section class="card stack-s"><div class="row between"><h2>Conductor's remarks</h2><div class="row" style="gap:10px;flex-wrap:nowrap"><label for="rv-switch" class="small" id="rv-label" style="cursor:pointer">${sub.reviewed ? 'Reviewed' : 'Not reviewed yet'}</label><button type="button" class="switch" role="switch" id="rv-switch" aria-checked="${sub.reviewed ? 'true' : 'false'}" data-action="toggle-reviewed"><span class="knob"></span></button></div></div>
+        <label for="cr-text" class="sr">Conductor's remarks for ${esc(st.name)}</label><textarea class="textarea" id="cr-text" placeholder="e.g. Lovely tone. In bar 2, hear the higher note in your head before you sing it.">${esc(sub.conductorRemarks || '')}</textarea>
+        <div class="row between"><span class="muted" id="cr-saved">${sub.remarksAt ? 'Saved ' + fmtWhen(sub.remarksAt) + ' · the student can see this' : 'The student sees your remarks on their dashboard.'}</span><div class="row"><button class="btn" data-action="save-remarks">Save</button>${sub.reviewed ? '' : '<button class="btn btn-primary" data-action="save-remarks" data-review="1" id="cr-save-rev">Save and mark reviewed</button>'}</div></div></section>
+      <div class="grid2"><button class="btn" data-action="review-step" data-dir="-1" ${q.length < 2 ? 'disabled' : ''}>‹ Previous</button><button class="btn" data-action="review-step" data-dir="1" ${q.length < 2 ? 'disabled' : ''}>Next student ›</button></div>
+      <p class="muted" style="text-align:center">${qi + 1} of ${q.length} students with submissions for this assignment</p>
+    </div>
+  </div></div>`;
+}
+let player = null;
+function stopAllAudio() { if (player) { player.audio.pause(); cancelAnimationFrame(player.raf); player = null; } if (ui.rec?.run) abortRun(); if (takePlayer) { takePlayer.audio.pause(); cancelAnimationFrame(takePlayer.raf); takePlayer = null; } }
+async function setupReviewPlayer() {
+  const sub = db.submissions.find(s => s.id === route.params.id); if (!sub) return;
+  const a = assignment(sub.assignmentId), piece = pieceOf(a);
+  const url = await subAudioUrl(sub);
+  if (route.view !== 'review' || route.params.id !== sub.id) return;
+  const note = $('#pl-note');
+  if (!url) { if (note) note.textContent = 'No audio was saved for this submission.'; $('#pl-btn')?.setAttribute('disabled', ''); return; }
+  const audio = new Audio(url); audio.preload = 'auto';
+  player = { audio, raf: 0, sub, a, piece };
+  if (note) note.textContent = sub.demoSeed != null ? 'Sample recording (generated demo singer).' : 'Recorded by the student.';
+  const spb = 60 / a.tempo, sb = (a.start - 1) * piece.beats;
+  const tick = () => { if (!player || player.audio !== audio) return; const d = audio.duration || 0; const t = audio.currentTime; const bar = $('#pl-bar'); if (bar) bar.style.width = (d ? t / d * 100 : 0) + '%'; const tm = $('#pl-time'); if (tm) tm.textContent = fmtSec(t) + ' / ' + fmtSec(d); const beat = sb + (t - (sub.offset || 0)) / spb; if (beat >= sb) headTo(Math.min(beat, a.end * piece.beats), a, piece, !audio.paused); if (!audio.paused) player.raf = requestAnimationFrame(tick); };
+  audio.addEventListener('loadedmetadata', tick);
+  audio.addEventListener('play', () => { setPlayIcon(true); player.raf = requestAnimationFrame(tick); });
+  audio.addEventListener('pause', () => { setPlayIcon(false); tick(); });
+  audio.addEventListener('ended', () => setPlayIcon(false));
+  player.tick = tick;
+}
+function setPlayIcon(on) { const b = $('#pl-btn'); if (b) { b.innerHTML = on ? ICON.pause : ICON.play; b.setAttribute('aria-label', on ? 'Pause' : 'Play recording'); } }
+
+/* ---------- conductor: class list (choirs) ---------- */
+function viewClass() {
+  const c = ui.cls;
+  if (!choir(c.choir)) c.choir = db.choirs[0]?.id || null;
+  const ch = choir(c.choir); const F = c.choirForm;
+  const choirBar = db.choirs.length ? `<div class="row" style="gap:8px;flex-wrap:nowrap"><div class="filter" role="group" aria-label="Choir" style="flex:1;min-width:0">${db.choirs.map(x => `<button type="button" data-action="choir-select" data-id="${x.id}" aria-pressed="${x.id === c.choir}">${esc(x.name)} <span style="opacity:.7;font-weight:500">${choirStudents(x.id).length}</span></button>`).join('')}</div><button class="btn" style="flex:none" data-action="choir-new">${ICON.plus}New choir</button></div>` : '';
+  const form = F ? `<section class="card stack-s"><h2>${F.mode === 'new' ? 'New choir' : 'Edit choir'}</h2>
+    <div class="field"><label for="ch-name">Choir name</label><input class="input" id="ch-name" type="text" autocomplete="off" placeholder="e.g. Treble Choir" value="${esc(c.choirName)}" data-input="cls.choirName" ${F.err ? 'aria-invalid="true"' : ''}>${F.err ? `<p class="err-text">${esc(F.err)}</p>` : ''}</div>
+    <div class="field"><label for="ch-desc">Description <span style="font-weight:500;color:var(--text3)">(optional)</span></label><input class="input" id="ch-desc" type="text" autocomplete="off" placeholder="e.g. Wednesdays 4 pm, Music Room 2" value="${esc(c.choirDesc)}" data-input="cls.choirDesc"></div>
+    <p class="hint">Each choir has its own name list and its own assignments.</p>
+    <div class="row"><button class="btn btn-primary" data-action="choir-save">${F.mode === 'new' ? 'Create choir' : 'Save changes'}</button><button class="btn" data-action="choir-cancel">Cancel</button></div></section>` : '';
+  if (!ch) return `<div class="page-head"><h1>Class list</h1></div><div class="stack">${form || `<section class="card empty"><span class="icon">${ICON.users}</span><h2>No choirs yet</h2><p>Create a choir, then add its singers and their sections. Each choir keeps its own name list.</p><button class="btn btn-primary" data-action="choir-new">${ICON.plus}New choir</button></section>`}</div>`;
+  const members = choirStudents(ch.id);
+  const list = members.filter(x => c.filter === 'All' || x.section === c.filter).sort((x, y) => SECTIONS.indexOf(x.section) - SECTIONS.indexOf(y.section) || x.name.localeCompare(y.name));
+  c.picked = c.picked.filter(id => members.some(m => m.id === id));
+  if (c.sel && (!student(c.sel) || student(c.sel).choirId !== ch.id)) { c.sel = null; c.edit = null; }
+  if (!c.sel && members.length) c.sel = list[0]?.id || null;
+  const sel = c.sel ? student(c.sel) : null;
+  const others = db.choirs.filter(x => x.id !== ch.id);
+  const head = `<div class="page-head"><div class="stack-s" style="gap:4px"><h1>Class list</h1><p class="sub">${esc(ch.name)}${ch.desc ? ' · ' + esc(ch.desc) : ''} · ${members.length ? `${members.length} students · ${SECTIONS.filter(x => members.some(m => m.section === x)).length} sections` : 'No students yet'}</p></div><div class="row"><button class="btn btn-ghost" data-action="choir-rename">Edit choir</button><button class="btn btn-ghost" style="color:var(--err)" data-action="choir-ask-delete">Delete choir</button></div></div>`;
+  let delBanner = '';
+  if (c.confirmChoir) {
+    const na = db.assignments.filter(a => a.choirId === ch.id).length;
+    const ns = db.submissions.filter(x => members.some(m => m.id === x.studentId) || db.assignments.some(a => a.id === x.assignmentId && a.choirId === ch.id)).length;
+    if (!others.length) c.delMode = 'delete';
+    if (!others.some(o => o.id === c.delTarget)) c.delTarget = others[0]?.id || '';
+    delBanner = `<div class="banner err" role="alert">${ICON.alert}<div class="stack-s" style="gap:6px;flex:1"><strong>Delete ${esc(ch.name)}?</strong>
+      <label class="check" style="align-items:flex-start;color:var(--text)"><input type="radio" name="delmode" value="move" data-change="del-mode" ${c.delMode === 'move' ? 'checked' : ''} ${others.length ? '' : 'disabled'} style="margin-top:3px"><span>Move its ${members.length} student${members.length === 1 ? '' : 's'} and ${na} assignment${na === 1 ? '' : 's'} into ${others.length ? `<select class="select" style="width:auto;min-height:38px;display:inline-block;padding:0 10px;font-size:14px" data-change="del-target" aria-label="Choir to move into">${others.map(o => `<option value="${o.id}" ${o.id === c.delTarget ? 'selected' : ''}>${esc(o.name)}</option>`).join('')}</select>` : '<em>another choir (none yet)</em>'}. All recordings are kept; students with the same name are merged.</span></label>
+      <label class="check" style="align-items:flex-start;color:var(--text)"><input type="radio" name="delmode" value="delete" data-change="del-mode" ${c.delMode === 'delete' ? 'checked' : ''} style="margin-top:3px"><span>Delete everything: ${members.length} student${members.length === 1 ? '' : 's'}, ${na} assignment${na === 1 ? '' : 's'} and ${ns} recording${ns === 1 ? '' : 's'}.</span></label>
+      <div class="row"><button class="btn btn-danger" style="background:#fff" data-action="choir-delete">${c.delMode === 'move' ? 'Move and delete choir' : 'Delete choir'}</button><button class="btn" data-action="choir-keep">Keep choir</button></div><span class="muted">You can undo this for 10 seconds.</span></div></div>`;
+  }
+  const addForm = `<section class="card stack-s"><h2>Add a student to ${esc(ch.name)}</h2>
+    <div class="field"><label for="cl-name">Full name</label><input class="input" id="cl-name" type="text" autocomplete="off" placeholder="e.g. Jordan Lee" value="${esc(c.name)}" data-input="cls.name" ${c.err ? 'aria-invalid="true"' : ''}>${c.err ? `<p class="err-text">${esc(c.err)}</p>` : ''}</div>
+    <div class="row" style="align-items:flex-end;flex-wrap:nowrap"><div class="field" style="flex:1"><label for="cl-sec">Section</label><select class="select" id="cl-sec" data-input="cls.section">${SECTIONS.map(x => `<option ${x === c.section ? 'selected' : ''}>${x}</option>`).join('')}</select></div><button class="btn btn-primary" style="min-height:48px" data-action="add-student">Add</button></div>
+    <p class="muted">This is the student's usual section. You can give them a different part for a single assignment under Voice parts.</p></section>`;
+  if (!members.length) return head + `<div class="stack">${choirBar}${form}${delBanner}<div class="cols even">${addForm}<section class="card dashed empty"><span class="icon">${ICON.users}</span><h2>No students in ${esc(ch.name)} yet</h2><p>Add each singer with their section. They'll appear here, with every recording they send.</p></section></div></div>`;
+  const rows = list.length ? list.map(x => { const n = db.submissions.filter(y => y.studentId === x.id).length; const meta = `<span class="item-body"><span class="item-title">${esc(x.name)}</span><span class="small">${x.section} · ${n ? n + ' submission' + (n > 1 ? 's' : '') : 'No submissions yet'}</span></span>`;
+    return c.bulk ? `<label class="item ${c.picked.includes(x.id) ? 'sel' : ''}"><input type="checkbox" data-change="pick" data-id="${x.id}" ${c.picked.includes(x.id) ? 'checked' : ''} style="width:22px;height:22px;flex:none;accent-color:var(--pri)" aria-label="Select ${esc(x.name)}"><span class="avatar">${esc(initials(x.name))}</span>${meta}</label>`
+      : `<button class="item ${x.id === c.sel ? 'sel' : ''}" data-action="select-student" data-id="${x.id}" aria-pressed="${x.id === c.sel}"><span class="avatar">${esc(initials(x.name))}</span>${meta}${ICON.chev}</button>`; }).join('') : `<p class="small" style="padding:12px 0">No students in this section yet.</p>`;
+  let bulkBar = '';
+  if (c.bulk) {
+    const k = c.picked.length;
+    bulkBar = `<section class="card stack-s"><div class="row between"><strong>${k} selected</strong><div class="row"><button class="btn btn-ghost" data-action="pick-all">${k === list.length && k ? 'Clear' : 'Select all'}</button><button class="btn" data-action="bulk-toggle">Done</button></div></div>
+      ${c.bulkErr ? `<p class="err-text">${esc(c.bulkErr)}</p>` : ''}
+      <div class="row" style="flex-wrap:nowrap"><label class="sr" for="bk-sec">New section</label><select class="select" id="bk-sec" data-input="cls.bulkSection" style="flex:1">${SECTIONS.map(x => `<option ${x === c.bulkSection ? 'selected' : ''}>${x}</option>`).join('')}</select><button class="btn" data-action="bulk-section" ${k ? '' : 'disabled'}>Change section</button></div>
+      ${others.length ? `<div class="row" style="flex-wrap:nowrap"><label class="sr" for="bk-choir">Move to choir</label><select class="select" id="bk-choir" data-input="cls.bulkChoir" style="flex:1">${others.map(o => `<option value="${o.id}" ${o.id === c.bulkChoir ? 'selected' : ''}>${esc(o.name)}</option>`).join('')}</select><button class="btn" data-action="bulk-move" ${k ? '' : 'disabled'}>Move</button></div>` : ''}
+      ${c.bulkConfirm ? `<div class="banner err" role="alert">${ICON.alert}<div class="stack-s"><span><strong>Remove ${k} student${k === 1 ? '' : 's'} from ${esc(ch.name)}?</strong>Their submissions are deleted too. You can undo this for 10 seconds.</span><div class="row"><button class="btn btn-danger" style="background:#fff" data-action="bulk-remove">Remove ${k}</button><button class="btn" data-action="bulk-remove-cancel">Keep</button></div></div></div>` : `<button class="btn btn-danger" style="align-self:flex-start" data-action="bulk-remove-ask" ${k ? '' : 'disabled'}>Remove selected</button>`}</section>`;
+  }
+  let hist = '';
+  if (sel && !c.bulk) {
+    const hs = db.submissions.filter(x => x.studentId === sel.id).sort((x, y) => new Date(y.at) - new Date(x.at));
+    const overrides = db.assignments.filter(a => a.choirId === ch.id && a.sections && a.sections[sel.id] && a.sections[sel.id] !== sel.section);
+    const E = c.edit;
+    const editForm = E ? `<section class="card stack-s"><h2>Edit ${esc(sel.name)}</h2>
+      <div class="field"><label for="ed-name">Full name</label><input class="input" id="ed-name" type="text" autocomplete="off" value="${esc(E.name)}" data-input="edit.name" ${E.err ? 'aria-invalid="true"' : ''}>${E.err ? `<p class="err-text">${esc(E.err)}</p>` : ''}</div>
+      <div class="grid2 stack-sm"><div class="field"><label for="ed-sec">Section</label><select class="select" id="ed-sec" data-change="edit-field" data-k="section">${SECTIONS.map(x => `<option ${x === E.section ? 'selected' : ''}>${x}</option>`).join('')}</select></div>
+      <div class="field"><label for="ed-choir">Choir</label><select class="select" id="ed-choir" data-change="edit-field" data-k="choir">${db.choirs.map(o => `<option value="${o.id}" ${o.id === E.choir ? 'selected' : ''}>${esc(o.name)}</option>`).join('')}</select></div></div>
+      ${E.choir !== sel.choirId ? `<label class="check"><input type="checkbox" data-change="edit-keep" ${E.keep ? 'checked' : ''}>Also keep ${esc(sel.name.split(' ')[0])} in ${esc(ch.name)} (adds a copy to ${esc(choir(E.choir)?.name || '')})</label>` : ''}
+      <p class="hint">${E.section !== sel.section ? 'Recordings already sent keep the part they were sung in. ' : ''}${E.choir !== sel.choirId && !E.keep ? `Moving keeps all of ${esc(sel.name.split(' ')[0])}'s recordings in their history.` : 'Past submissions update to the new name automatically.'}</p>
+      <div class="row"><button class="btn btn-primary" data-action="edit-save">Save changes</button><button class="btn" data-action="edit-cancel">Cancel</button></div></section>` : '';
+    hist = editForm + `<section class="card stack-s"><div class="row between" style="align-items:flex-start"><div class="stack-s" style="gap:2px"><h2>History · ${esc(sel.name)}</h2><span class="muted">${sel.section} · newest first</span></div>${c.confirm || E ? '' : `<div class="row" style="gap:4px"><button class="btn btn-ghost" data-action="edit-student">Edit</button><button class="btn btn-ghost" style="color:var(--err)" data-action="ask-remove">Remove from choir</button></div>`}</div>
+    ${c.confirm ? `<div class="banner err" role="alert">${ICON.alert}<div class="stack-s"><span><strong>Remove ${esc(sel.name)} from ${esc(ch.name)}?</strong>${(() => { const also = db.students.filter(x => x.id !== sel.id && x.name.toLowerCase() === sel.name.toLowerCase()).map(x => choir(x.choirId)?.name).filter(Boolean); return `They'll no longer appear in ${esc(ch.name)}'s list, on its assignments or in its reports. Their ${hs.length} recording${hs.length === 1 ? '' : 's'} for this choir will be deleted.${also.length ? ` ${esc(sel.name.split(' ')[0])} stays in ${also.map(esc).join(' and ')}.` : ''} You can undo this for 10 seconds.`; })()}</span><div class="row"><button class="btn btn-danger" style="background:#fff" data-action="confirm-remove">Remove from ${esc(ch.name)}</button><button class="btn" data-action="cancel-remove">Keep</button></div></div></div>` : ''}
+    ${overrides.length ? `<p class="small">Different part for: ${overrides.map(a => `${esc(a.name)} (<strong>${a.sections[sel.id]}</strong>)`).join(', ')}</p>` : ''}
+    ${hs.length ? `<div class="list">${hs.map(h => { const a = assignment(h.assignmentId); const f = t => h.flags.filter(x => x.type === t).length; return `<button class="item" data-action="open-review" data-id="${h.id}"><span class="item-body"><span class="item-title">${esc(a?.name || 'Deleted assignment')}</span><span class="small">${fmtWhen(h.at)}${h.section && h.section !== sel.section ? ' · sang ' + h.section : ''} · ${h.status === 'couldnt' ? "couldn't check" : `flags ${f('pitch')} / ${f('rhythm')} / ${f('words')}`}</span></span>${h.reviewed ? '<span class="chip ok">Reviewed</span>' : ''}${h.late ? '<span class="chip warn">Late</span>' : ''}${ICON.chev}</button>`; }).join('')}</div><p class="muted">Flags: pitch / rhythm / words</p>`
+      : `<div class="card dashed" style="padding:16px"><p class="small">No submissions yet. ${esc(sel.name.split(' ')[0])}'s recordings will appear here.</p></div>`}</section>`;
+  }
+  const filter = `<div class="row" style="flex-wrap:nowrap;gap:8px"><div class="filter" role="group" aria-label="Filter by section" style="flex:1;min-width:0">${['All', ...SECTIONS].map(x => `<button type="button" data-action="filter" data-s="${x}" aria-pressed="${c.filter === x}">${x}</button>`).join('')}</div>${c.bulk ? '' : `<button class="btn" style="flex:none" data-action="bulk-toggle">Select</button>`}</div>`;
+  const printBtn = c.bulk ? '' : `<button class="btn" style="align-self:flex-start" data-action="print-open" data-s="${c.filter}" data-choir="${ch.id}">${ICON.printer}Print ${c.filter === 'All' ? esc(ch.name) : esc(ch.name) + ' · ' + c.filter}</button>`;
+  return head + `<div class="stack">${choirBar}${form}${delBanner}<div class="cols even"><div class="stack">${c.bulk ? '' : addForm}${filter}${printBtn}<section class="card" style="padding:6px 16px"><div class="list">${rows}</div></section></div><div class="stack">${c.bulk ? bulkBar : hist}</div></div></div>`;
+}
+
+/* ---------- voice parts per assignment ---------- */
+function partsTable(choirId, piece, map, act) {
+  const ss = choirStudents(choirId).sort((x, y) => SECTIONS.indexOf(x.section) - SECTIONS.indexOf(y.section) || x.name.localeCompare(y.name));
+  if (!ss.length) return `<p class="small">This choir has no students yet. Add them in the Class list.</p>`;
+  const avail = SECTIONS.filter(x => piece.parts[x]);
+  return `<div class="list">${ss.map(x => { const v = map[x.id] || (piece.parts[x.section] ? x.section : ''); const changed = v && v !== x.section; return `<div class="item" style="cursor:default"><span class="avatar">${esc(initials(x.name))}</span><span class="item-body"><span class="item-title">${esc(x.name)}</span><span class="small">Class list: ${x.section}${changed ? ' · <strong style="color:var(--pri-d)">different part</strong>' : ''}${!v ? ' · <strong style="color:var(--err)">no ' + x.section + ' part in this piece</strong>' : ''}</span></span><label class="sr" for="pt-${x.id}">Part for ${esc(x.name)}</label><select class="select" style="width:auto;min-width:132px;flex:none" id="pt-${x.id}" data-change="${act}" data-sid="${x.id}" ${!v ? 'aria-invalid="true"' : ''}>${!v ? '<option value="">Choose part</option>' : ''}${avail.map(o => `<option ${o === v ? 'selected' : ''}>${o}</option>`).join('')}</select></div>`; }).join('')}</div>`;
+}
+function viewParts() {
+  const a = assignment(route.params.id);
+  if (!a) return `<section class="card empty"><h2>Assignment not found</h2><button class="btn btn-primary" data-action="nav" data-view="dash">Back to dashboard</button></section>`;
+  const P = ui.parts || (ui.parts = { map: { ...(a.sections || {}) }, err: '' });
+  const piece = pieceOf(a);
+  const changed = choirStudents(a.choirId).filter(x => P.map[x.id] && P.map[x.id] !== x.section).length;
+  return `<div style="max-width:720px;margin:0 auto" class="stack">
+  <button class="btn btn-ghost" style="align-self:flex-start;padding-left:4px" data-action="nav" data-view="dash">${ICON.back}Dashboard</button>
+  <div class="stack-s" style="gap:4px"><h1>Voice parts</h1><p class="sub">${esc(a.name)} · ${esc(choir(a.choirId)?.name || '')} · mm. ${a.start}–${a.end}</p></div>
+  ${P.err ? `<div class="banner err" role="alert">${ICON.alert}<div><strong>Can't save yet</strong><span>${esc(P.err)}</span></div></div>` : ''}
+  <section class="card stack"><div class="row between"><h2>Who sings which part</h2><button class="btn btn-ghost" data-action="parts-reset">Use class list sections</button></div>
+  <p class="hint">${changed ? `${changed} student${changed > 1 ? 's sing' : ' sings'} a different part from their class-list section.` : 'Everyone sings their class-list section.'} Changes apply to new recordings. Recordings already sent keep the part they were sung in.</p>
+  ${partsTable(a.choirId, piece, P.map, 'parts-part')}</section>
+  <div class="row" style="justify-content:flex-end"><button class="btn btn-lg" data-action="nav" data-view="dash">Cancel</button><button class="btn btn-primary btn-lg" data-action="parts-save">Save parts</button></div></div>`;
+}
+
+/* ---------- conductor: print report ---------- */
+function flagWhere(piece, section, f) { const n = piece.parts[section]?.[f.idx]; if (!n) return { at: '', word: '' }; return { at: `m. ${n.m}, beat ${Math.round((n.start % piece.beats) + 1)}`, word: (n.lyric || '').replace(/-$/, '') }; }
+function viewPrint() {
+  const o = ui.print;
+  if (o.choir !== 'all' && !choir(o.choir)) o.choir = 'all';
+  const chs = o.choir === 'all' ? db.choirs : [choir(o.choir)];
+  const secs = o.section === 'All' ? SECTIONS : [o.section];
+  const asgAll = db.assignments.filter(a => o.choir === 'all' || a.choirId === o.choir);
+  if (o.aid !== 'all' && !asgAll.some(a => a.id === o.aid)) o.aid = 'all';
+  const now = new Date();
+  const typeName = { pitch: 'Pitch', rhythm: 'Rhythm', words: 'Words (hint)' };
+  const controls = `<section class="card stack no-print">
+    <div class="row between"><div class="stack-s" style="gap:2px"><h1>Reports</h1><p class="sub">Print submissions and results, or save them as a PDF.</p></div><button class="btn btn-primary btn-lg" data-action="print" ${asgAll.length ? '' : 'disabled'}>${ICON.printer}Print / Save as PDF</button></div>
+    <div class="grid2 stack-sm"><div class="field"><label for="p-choir">Choir</label><select class="select" id="p-choir" data-change="print-choir"><option value="all" ${o.choir === 'all' ? 'selected' : ''}>All choirs</option>${db.choirs.map(c => `<option value="${c.id}" ${o.choir === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></div>
+    <div class="field"><label for="p-asg">Assignment</label><select class="select" id="p-asg" data-change="print-aid"><option value="all" ${o.aid === 'all' ? 'selected' : ''}>All assignments</option>${asgAll.map(a => `<option value="${a.id}" ${o.aid === a.id ? 'selected' : ''}>${esc(a.name)}${o.choir === 'all' && db.choirs.length > 1 ? ' · ' + esc(choir(a.choirId)?.name || '') : ''}</option>`).join('')}</select></div></div>
+    <div class="stack-s"><span class="label">Section</span><div class="filter" role="group" aria-label="Section to print">${['All', ...SECTIONS].map(x => `<button type="button" data-action="print-section" data-s="${x}" aria-pressed="${o.section === x}">${x === 'All' ? 'All sections' : x}</button>`).join('')}</div></div>
+    <div class="stack-s" style="gap:0"><span class="label">Include</span><div class="row" style="gap:0 20px"><label class="check"><input type="checkbox" data-change="print-opt" data-k="latestOnly" ${o.latestOnly ? 'checked' : ''}>Latest submission only</label><label class="check"><input type="checkbox" data-change="print-opt" data-k="scores" ${o.scores ? 'checked' : ''}>Score with flags marked</label><label class="check"><input type="checkbox" data-change="print-opt" data-k="missing" ${o.missing ? 'checked' : ''}>Students who haven't submitted</label></div></div>
+    <p class="muted">${o.aid === 'all' ? 'Students are grouped by their class-list section.' : 'Students are grouped by the part they sing in this assignment.'} Each section starts on a new page. In the print dialog, choose "Save as PDF" as the destination to get a PDF.</p></section>`;
+  if (!asgAll.length) return `<div class="stack">${controls}<section class="card empty"><span class="icon">${ICON.music}</span><h2>No assignments to print</h2><p>Create an assignment for ${o.choir === 'all' ? 'a choir' : esc(choir(o.choir).name)} first.</p></section></div>`;
+  let summary = ''; let body = ''; let first = true; let any = false;
+  chs.forEach(ch => {
+    const as = (o.aid === 'all' ? asgAll.filter(a => a.choirId === ch.id).sort((x, y) => x.due.localeCompare(y.due)) : asgAll.filter(a => a.id === o.aid && a.choirId === ch.id));
+    if (!as.length) return;
+    const groupSec = x => o.aid === 'all' ? x.section : secFor(as[0], x.id);
+    secs.forEach(sec => {
+      const ss = choirStudents(ch.id).filter(x => groupSec(x) === sec).sort((x, y) => x.name.localeCompare(y.name));
+      if (!ss.length) return; any = true;
+      let sent = 0, late = 0, missing = 0, cc = 0, nf = 0;
+      let studentsHTML = '';
+      ss.forEach(x => {
+        let blocks = '';
+        as.forEach(a => {
+          const piece = pieceOf(a); let L = subsFor(a.id, x.id); const partNow = secFor(a, x.id);
+          if (!L.length) { missing++; if (o.missing) blocks += `<div class="rep-sub"><div class="rep-sub-head"><strong>${esc(a.name)}</strong><span class="chip warn">Not submitted</span><span class="small">${dueEnd(a.due) < now ? 'Was due' : 'Due'} ${fmtDay(a.due)}${partNow !== x.section ? ' · part: ' + partNow : ''}</span></div></div>`; return; }
+          sent++; if (L[0].late) late++; if (L[0].status === 'couldnt') cc++; nf += L[0].flags.length;
+          const total = L.length; if (o.latestOnly) L = L.slice(0, 1);
+          L.forEach((sub, i) => {
+            const part = sub.section || partNow;
+            const cnt = t => sub.flags.filter(f => f.type === t).length;
+            const statusChip = sub.status === 'couldnt' ? '<span class="chip">Couldn\'t check</span>' : sub.flags.length ? `<span class="chip">${cnt('pitch')} pitch · ${cnt('rhythm')} rhythm · ${cnt('words')} words</span>` : '<span class="chip ok">No flags</span>';
+            const table = sub.status === 'couldnt' ? `<p class="remark">${esc(sub.reason)}</p>` : sub.flags.length ? `<div class="rep-overflow"><table style="margin-top:8px"><thead><tr><th>Where</th><th>Word</th><th>Type</th><th>Detail</th></tr></thead><tbody>${sub.flags.map(f => { const w = flagWhere(piece, part, f); return `<tr><td>${w.at}</td><td>${esc(w.word)}</td><td>${typeName[f.type]}</td><td>${esc(f.detail)}</td></tr>`; }).join('')}</tbody></table></div>` : '';
+            const staff = o.scores && piece.parts[part] ? `<div class="rep-overflow">${staffSVG(piece, part, a, { flags: sub.status === 'checked' ? sub.flags : [], noHead: true })}</div>` : '';
+            blocks += `<div class="rep-sub"><div class="rep-sub-head"><strong>${esc(a.name)}</strong><span class="small">${part !== x.section ? `<strong>${part} part</strong> · ` : ''}mm. ${a.start}–${a.end} · ${a.tempo} bpm</span><span class="small">Submission ${total - (o.latestOnly ? 0 : i)} of ${total} · sent ${fmtWhen(sub.at)}</span>${sub.late ? '<span class="chip warn">Late</span>' : '<span class="chip ok">On time</span>'}${statusChip}<span class="chip ${sub.reviewed ? 'ok' : ''}">${sub.reviewed ? 'Reviewed' : 'Not reviewed'}</span></div>${staff}${table}${sub.remarks ? `<p class="remark"><strong>Student remarks:</strong> ${esc(sub.remarks)}</p>` : ''}${sub.conductorRemarks ? `<p class="remark"><strong>Conductor's remarks:</strong> ${esc(sub.conductorRemarks)}</p>` : ''}</div>`;
+          });
+        });
+        if (!blocks) blocks = '<p class="small">No submissions yet.</p>';
+        studentsHTML += `<div class="rep-student"><h3>${esc(x.name)}${groupSec(x) !== x.section ? ` <span style="font-weight:500;font-size:13px;color:var(--text2)">(class list: ${x.section})</span>` : ''}</h3>${blocks}</div>`;
+      });
+      summary += `<tr><td>${esc(ch.name)}</td><td><strong>${sec}</strong></td><td>${ss.length}</td><td>${sent}</td><td>${late}</td><td>${missing}</td><td>${cc}</td><td>${nf}</td></tr>`;
+      body += `<section class="rep-section ${first ? 'first' : ''}"><h2>${esc(ch.name)} · ${sec} <span style="font-weight:500;color:var(--text2);font-size:15px">· ${ss.length} student${ss.length > 1 ? 's' : ''}</span></h2>${studentsHTML}</section>`;
+      first = false;
+    });
+  });
+  if (!any) body = `<p class="small" style="margin-top:24px">No students match this choir and section yet.</p>`;
+  const choirLabel = o.choir === 'all' ? (db.choirs.length > 1 ? 'All choirs' : esc(db.choirs[0]?.name || '')) : esc(choir(o.choir).name);
+  const asgLabel = o.aid === 'all' ? 'All assignments' : esc(assignment(o.aid).name);
+  const report = `<article class="rep" id="report"><h1>Choral Checker App report · ${choirLabel} · ${o.section === 'All' ? 'All sections' : o.section}</h1>
+    <p class="rep-meta">${asgLabel} · ${o.latestOnly ? 'Latest submission per student' : 'All submissions'} · Printed ${now.toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })}, ${now.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}</p>
+    ${summary ? `<div class="rep-overflow" style="margin-top:18px"><table><thead><tr><th>Choir</th><th>Section</th><th>Students</th><th>Submitted</th><th>Late</th><th>Missing</th><th>Couldn't check</th><th>Flags (latest)</th></tr></thead><tbody>${summary}</tbody></table></div>
+    <p class="muted" style="margin-top:6px">Counts are per student per assignment, using each student's latest submission. P = pitch, R = rhythm, W = words (pronunciation hint).</p>` : ''}
+    ${body}</article>`;
+  return `<div class="stack">${controls}${report}</div>`;
+}
+function doPrint() {
+  const o = ui.print; const old = document.title;
+  document.title = `Choral Checker App report - ${o.choir === 'all' ? 'All choirs' : choir(o.choir)?.name} - ${o.section === 'All' ? 'All sections' : o.section} - ${dayISO(0)}`;
+  const restore = () => { document.title = old; window.removeEventListener('afterprint', restore); };
+  window.addEventListener('afterprint', restore);
+  window.print();
+  setTimeout(restore, 1000);
+}
+
+/* ---------- student: dashboard ---------- */
+function viewStuDash() {
+  if (!student(db.me)) db.me = db.students[0]?.id || null;
+  const me = student(db.me);
+  const picker = db.students.length ? `<div class="field" style="min-width:260px"><label for="me">I am</label><select class="select" id="me" data-change="me">${db.choirs.map(ch => { const ms = choirStudents(ch.id).sort((x, y) => x.name.localeCompare(y.name)); return ms.length ? `<optgroup label="${esc(ch.name)}">${ms.map(x => `<option value="${x.id}" ${x.id === db.me ? 'selected' : ''}>${esc(x.name)} · ${x.section}</option>`).join('')}</optgroup>` : ''; }).join('')}</select></div>` : '';
+  const head = `<div class="page-head"><div class="stack-s" style="gap:4px"><span class="eyebrow">${me ? esc(choir(me.choirId)?.name || 'Choral Checker App') : 'Choral Checker App'}</span><h1>My assignments</h1></div>${picker}</div>`;
+  const mine = me ? db.assignments.filter(a => a.choirId === me.choirId) : [];
+  if (!mine.length) return head + `<section class="card empty"><span class="icon">${ICON.music}</span><h2>Nothing to sing yet</h2><p>${me ? "Your conductor hasn't set any assignments for " + esc(choir(me.choirId)?.name || 'your choir') + ". When they do, they'll show up here with a due date." : "Your conductor hasn't added you to a class list yet."}</p></section>`;
+  const partNote = a => { const sec = secFor(a, me.id); return sec !== me.section ? `<span class="chip pri">You sing ${sec}</span>` : ''; };
+  const as = [...mine].sort((x, y) => x.due.localeCompare(y.due));
+  const todo = as.filter(a => !subsFor(a.id, me.id).length);
+  const done = as.filter(a => subsFor(a.id, me.id).length);
+  const todoHTML = todo.length ? todo.map(a => { const past = dueEnd(a.due) < new Date(); return `<div class="card stack-s"><div class="row between" style="align-items:flex-start;flex-wrap:nowrap"><div class="stack-s" style="gap:2px"><strong style="font-size:16px">${esc(a.name)}</strong><span class="small">${dueText(a.due)} · ${a.tempo} bpm</span></div><span class="chip ${past ? 'warn' : ''}">${past ? 'Past due' : 'Not started'}</span></div>${partNote(a) ? `<div>${partNote(a)}</div>` : ''}${past ? '<p class="small">You can still send it. It will be marked late.</p>' : ''}<button class="btn btn-soft btn-block" data-action="record" data-aid="${a.id}">${ICON.mic}Record now</button></div>`; }).join('')
+    : `<div class="card dashed" style="padding:16px"><p class="small">Nothing left to record. Nice work!</p></div>`;
+  const doneHTML = done.map(a => { const ss = subsFor(a.id, me.id); const L = ss[0]; return `<div class="card stack-s"><div class="row between" style="align-items:flex-start;flex-wrap:nowrap"><div class="stack-s" style="gap:2px"><strong style="font-size:16px">${esc(a.name)}</strong><span class="small">${dueText(a.due)}</span></div><span class="chip ${L.late ? 'warn' : 'ok'}">${L.late ? 'Sent late' : 'Submitted'}</span></div>${partNote(a) ? `<div>${partNote(a)}</div>` : ''}<p class="small">${ss.length} recording${ss.length > 1 ? 's' : ''} · latest ${fmtWhen(L.at)}${L.reviewed ? ' · reviewed by your conductor' : ''}</p>${L.conductorRemarks ? `<div class="note-box"><b>Note from your conductor</b><p>${esc(L.conductorRemarks)}</p></div>` : ''}<div class="grid2"><button class="btn" data-action="edit-latest" data-aid="${a.id}">Edit latest</button><button class="btn" data-action="record" data-aid="${a.id}">Record again</button></div></div>`; }).join('');
+  return head + `<div class="cols even"><section class="stack-s"><div class="section-title"><h2>To do</h2></div>${todoHTML}</section><section class="stack-s"><div class="section-title"><h2>Submitted</h2></div>${doneHTML || '<div class="card dashed" style="padding:16px"><p class="small">Your recordings will show here.</p></div>'}</section></div>`;
+}
+
+/* ---------- student: record ---------- */
+function newRec(aid, editId) {
+  const ed = editId ? db.submissions.find(s => s.id === editId) : null;
+  const me = student(db.me); const defA = aid || (db.assignments.find(x => me && x.choirId === me.choirId)?.id ?? db.assignments[0]?.id ?? null); const da = assignment(defA);
+  return { aid: defA, sid: ed ? ed.studentId : (me && da && me.choirId === da.choirId ? me.id : ''), remarks: ed ? ed.remarks : '', editId: ed ? ed.id : null, take: null, status: 'idle', errors: {}, mic: null, run: null };
+}
+function viewRecord() {
+  const r = ui.rec || (ui.rec = newRec());
+  if (!db.assignments.length) return `<section class="card empty"><span class="icon">${ICON.music}</span><h2>Nothing to record yet</h2><p>Your conductor hasn't set any assignments.</p><button class="btn" data-action="nav" data-view="dash">Back to my assignments</button></section>`;
+  const a = assignment(r.aid) || db.assignments[0]; r.aid = a.id; const piece = pieceOf(a);
+  const st = student(r.sid);
+  const notes = st ? phraseNotes(piece, secFor(a, st.id), a).filter(n => n.midi != null) : [];
+  const first = notes[0];
+  const E = r.errors; const nErr = Object.keys(E).length;
+  const running = !!r.run;
+  let recArea;
+  const statusText = { idle: 'Tap to record', starting: 'Listen: starting note', countin: 'Count-in…', recording: 'Recording: sing now', analyzing: 'Checking your take…' }[r.status] || 'Tap to record';
+  if (r.take && !running && r.status !== 'analyzing') {
+    const silent = r.take.result.status === 'silent';
+    recArea = silent
+      ? `<button class="rec-btn bad" data-action="rec-start" aria-label="Record again">${ICON.micBig}</button><p style="font-size:17px;font-weight:600;color:var(--err)">We couldn't hear you</p><p class="small" style="color:var(--err)">Your take was silent or much shorter than the phrase. Check your microphone and record again.</p>`
+      : `<div class="player" style="width:100%"><button class="btn btn-primary btn-icon" id="tk-btn" data-action="take-toggle" aria-label="Play your take" style="width:48px;height:48px;border-radius:24px">${ICON.play}</button><div class="track" id="tk-track" data-action="take-seek"><div class="bar"><i id="tk-bar"></i></div></div><span class="time" id="tk-time">0:00</span></div>
+        <p style="font-size:17px;font-weight:600">Take ready${r.take.demo ? ' (demo singer)' : ''}</p><p class="small">${r.take.result.status === 'couldnt' ? 'It was hard to hear the notes clearly. You can still submit, or record again somewhere quieter.' : 'Listen back, then submit or record again.'}</p><button class="btn" data-action="rec-start">${ICON.mic}Record again</button>`;
+  } else {
+    recArea = `<button class="rec-btn ${running ? 'live' : ''}" data-action="${running ? 'rec-stop' : 'rec-start'}" aria-label="${running ? 'Stop' : 'Record'}" ${r.status === 'analyzing' ? 'disabled' : ''}>${running ? ICON.stop : ICON.micBig}</button>
+      <p style="font-size:17px;font-weight:600" id="rec-status">${statusText}</p>
+      <div class="beats" id="beats" aria-hidden="true">${Array.from({ length: piece.beats }, () => '<i></i>').join('')}</div>
+      <p class="small">${first ? `You'll hear your starting note (${noteName(first)}), then one bar of clicks. Start singing on the next beat.` : 'Pick your name to see your part.'}</p>`;
+  }
+  return `<div style="max-width:760px;margin:0 auto" class="stack">
+  <button class="btn btn-ghost" style="align-self:flex-start;padding-left:4px" data-action="nav" data-view="dash">${ICON.back}My assignments</button>
+  <div class="stack-s" style="gap:4px"><h1>${r.editId ? 'Edit your latest recording' : 'New recording'}</h1><p class="sub">${r.editId ? 'Your new take replaces the latest one.' : 'Every recording you send is saved for your conductor.'}</p></div>
+  ${r.mic ? `<div class="banner err" role="alert">${ICON.alert}<div class="stack-s" style="gap:8px"><span><strong>Microphone is blocked</strong>${esc(r.mic)}</span><div class="row"><button class="btn" data-action="rec-start">Try again</button><button class="btn btn-ghost" data-action="demo-singer">${ICON.robot}Use the demo singer</button></div></div></div>` : ''}
+  ${nErr ? `<div class="banner err" role="alert">${ICON.alert}<div><strong>Nothing was sent yet</strong><span>${Object.values(E).map(esc).join(' ')}</span></div></div>` : ''}
+  <section class="card stack">
+    <div class="field"><label for="r-asg">Assignment</label><select class="select" id="r-asg" data-change="rec-asg" ${running ? 'disabled' : ''}>${db.assignments.map(x => `<option value="${x.id}" ${x.id === a.id ? 'selected' : ''}>${esc(x.name)}${db.choirs.length > 1 ? ' · ' + esc(choir(x.choirId)?.name || '') : ''}</option>`).join('')}</select><span class="hint">${dueText(a.due)} · tempo ${a.tempo} bpm, set by your conductor</span></div>
+    <div class="field"><label for="r-name">Your name</label><select class="select" id="r-name" data-change="rec-name" ${E.name ? 'aria-invalid="true"' : ''} ${running ? 'disabled' : ''}><option value="">Choose your name</option>${choirStudents(a.choirId).sort((x, y) => x.name.localeCompare(y.name)).map(s => `<option value="${s.id}" ${s.id === r.sid ? 'selected' : ''}>${esc(s.name)} · ${secFor(a, s.id)}</option>`).join('')}</select><span class="${E.name ? 'err-text' : 'hint'}">${E.name ? esc(E.name) : (st && secFor(a, st.id) !== st['section'] ? `You're singing ${secFor(a, st.id)} for this assignment, chosen by your conductor.` : 'Your section is set by your conductor.')}</span></div>
+  </section>
+  <section class="card stack-s"><div class="row between"><h2>Your part${st ? ' · ' + secFor(a, st.id) : ''}</h2>${first ? `<span class="small">Starting note <strong style="color:var(--text)">${noteName(first)}</strong></span>` : ''}</div>
+    ${st ? (piece.parts[secFor(a, st.id)] ? `<div class="staff-wrap">${staffSVG(piece, secFor(a, st.id), a, { showHead: running })}</div><p class="muted">The score scrolls past the blue line in time with the click.</p>` : `<p class="small">This piece has no ${secFor(a, st.id)} part. Ask your conductor which part to sing.</p>`) : '<p class="small">Choose your name above and your part will appear here.</p>'}
+  </section>
+  <section class="card rec-card">${recArea}
+    <div class="row" style="padding:10px 14px;border-radius:12px;background:#F9FAFB;flex-wrap:nowrap;text-align:left">${ICON.phones}<span class="small">Wear headphones so the click isn't recorded.</span></div>
+    ${!running && !r.mic && r.status !== 'analyzing' ? `<button class="btn btn-ghost" data-action="demo-singer" style="font-size:14px">${ICON.robot}No microphone? Use the demo singer</button>` : ''}
+    ${E.take ? `<p class="err-text">${esc(E.take)}</p>` : ''}
+  </section>
+  <section class="card"><div class="field"><label for="r-rem">Remarks <span style="font-weight:400;color:var(--text3)">(optional)</span></label><textarea class="textarea" id="r-rem" placeholder="Anything your conductor should know" data-input="rec.remarks">${esc(r.remarks)}</textarea></div></section>
+  <div class="grid2" style="grid-template-columns:1fr 2fr"><button class="btn btn-lg" data-action="nav" data-view="dash">Cancel</button><button class="btn btn-primary btn-lg" data-action="submit" ${running || r.status === 'analyzing' ? 'disabled' : ''}>Submit</button></div>
+  </div>`;
+}
+
+function setRecStatus(text, beatOn) {
+  const s = $('#rec-status'); if (s) s.textContent = text;
+  const b = $('#beats'); if (b) [...b.children].forEach((el, i) => el.classList.toggle('on', i === beatOn));
+}
+function abortRun() { const run = ui.rec?.run; if (!run) return; run.aborted = true; cancelAnimationFrame(run.raf); try { if (run.rec && run.rec.state !== 'inactive') run.rec.stop(); } catch (e) { } run.stream?.getTracks().forEach(t => t.stop()); ui.rec.run = null; }
+async function startRecording() {
+  const r = ui.rec; r.errors = {}; r.mic = null;
+  const st = student(r.sid);
+  if (!st) { r.errors.name = 'Pick your name before you record.'; render(); return; }
+  const a = assignment(r.aid), piece = pieceOf(a);
+  if (!piece.parts[secFor(a, st.id)]) return;
+  if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) { r.mic = 'This browser can\'t record audio. Try Chrome, Edge, Firefox or Safari, or use the demo singer.'; render(); return; }
+  const ctx = ac();
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); }
+  catch (e) { r.mic = 'Allow microphone access in your browser settings, then try again.'; render(); return; }
+  stopTake();
+  const chunks = []; const rec = new MediaRecorder(stream);
+  rec.ondataavailable = ev => { if (ev.data.size) chunks.push(ev.data); };
+  const run = { rec, stream, raf: 0, aborted: false };
+  r.run = run; r.take = null; r.status = 'starting'; render();
+  rec.start();
+  const recT0 = ctx.currentTime;
+  const spb = 60 / a.tempo, beats = piece.beats;
+  const notes = phraseNotes(piece, secFor(a, st.id), a).filter(n => n.midi != null);
+  const t0 = ctx.currentTime + 0.25;
+  tone(ctx, notes[0].midi, t0, 1.4, 0.22);
+  const c0 = t0 + 1.8; const phraseStart = c0 + beats * spb; const phraseBeats = (a.end - a.start + 1) * beats;
+  for (let i = 0; i < beats + phraseBeats; i++) click(ctx, c0 + i * spb, i % beats === 0);
+  const endT = phraseStart + phraseBeats * spb + 0.4;
+  const lat = (ctx.outputLatency || 0) + (ctx.baseLatency || 0);
+  run.offset = phraseStart - recT0 + lat;
+  const sb = (a.start - 1) * beats;
+  const loop = () => {
+    if (run.aborted) return; const t = ctx.currentTime;
+    if (t < c0) setRecStatus(`Listen: starting note ${noteName(notes[0])}`, -1);
+    else if (t < phraseStart) { const b = Math.floor((t - c0) / spb); if (r.status !== 'countin') r.status = 'countin'; setRecStatus(`Count-in: ${b + 1}`, b); }
+    else { const beat = (t - phraseStart) / spb; r.status = 'recording'; setRecStatus('Recording: sing now', Math.floor(beat) % beats); headTo(sb + Math.min(beat, phraseBeats), a, piece, true); }
+    if (t >= endT) { finish(); return; }
+    run.raf = requestAnimationFrame(loop);
+  };
+  const finish = () => {
+    rec.onstop = async () => {
+      stream.getTracks().forEach(t => t.stop());
+      if (run.aborted) return;
+      r.run = null; r.status = 'analyzing'; render();
+      try {
+        const blob = new Blob(chunks, { type: rec.mimeType || 'audio/webm' });
+        const buf = await ac().decodeAudioData(await blob.arrayBuffer());
+        const result = analyzeTake(buf, run.offset, a, secFor(a, st.id), 0.2);
+        r.take = { url: URL.createObjectURL(blob), blob, offset: run.offset, result, demo: false, sid: st.id, aid: a.id };
+      } catch (e) { r.take = { url: null, offset: 0, result: { status: 'silent' }, demo: false }; }
+      r.status = 'idle'; render();
+    };
+    rec.stop();
+  };
+  run.raf = requestAnimationFrame(loop);
+}
+async function demoSinger() {
+  const r = ui.rec; r.errors = {}; r.mic = null;
+  const st = student(r.sid);
+  if (!st) { r.errors.name = 'Pick your name before you record.'; render(); return; }
+  const a = assignment(r.aid); if (!pieceOf(a).parts[secFor(a, st.id)]) return;
+  stopTake();
+  r.status = 'analyzing'; r.take = null; render();
+  const seed = Math.floor(Math.random() * 1e6);
+  const buf = await synthTake(a, secFor(a, st.id), seed, false);
+  const result = analyzeTake(buf, 0.5, a, secFor(a, st.id), 0.15);
+  r.take = { url: URL.createObjectURL(wavBlob(buf)), offset: 0.5, result, demo: true, seed, sid: st.id, aid: a.id };
+  r.status = 'idle'; render();
+}
+let takePlayer = null;
+function stopTake() { if (takePlayer) { takePlayer.audio.pause(); cancelAnimationFrame(takePlayer.raf); takePlayer = null; } }
+function setupTakePlayer() {
+  const r = ui.rec; if (!r.take?.url || r.take.result.status === 'silent') return;
+  stopTake();
+  const a = assignment(r.aid), piece = pieceOf(a);
+  const audio = new Audio(r.take.url); takePlayer = { audio, raf: 0 };
+  const spb = 60 / a.tempo, sb = (a.start - 1) * piece.beats;
+  const tick = () => { if (!takePlayer || takePlayer.audio !== audio) return; const d = isFinite(audio.duration) ? audio.duration : 0, t = audio.currentTime; const bar = $('#tk-bar'); if (bar) bar.style.width = (d ? t / d * 100 : 0) + '%'; const tm = $('#tk-time'); if (tm) tm.textContent = fmtSec(t) + (d ? ' / ' + fmtSec(d) : ''); const beat = sb + (t - r.take.offset) / spb; if (beat >= sb) headTo(Math.min(beat, a.end * piece.beats), a, piece, !audio.paused); if (!audio.paused) takePlayer.raf = requestAnimationFrame(tick); };
+  audio.addEventListener('loadedmetadata', tick);
+  audio.addEventListener('play', () => { const b = $('#tk-btn'); if (b) { b.innerHTML = ICON.pause; b.setAttribute('aria-label', 'Pause'); } takePlayer.raf = requestAnimationFrame(tick); });
+  audio.addEventListener('pause', () => { const b = $('#tk-btn'); if (b) { b.innerHTML = ICON.play; b.setAttribute('aria-label', 'Play your take'); } tick(); });
+  takePlayer.tick = tick;
+}
+function blobToDataURL(blob) { return new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = rej; fr.readAsDataURL(blob); }); }
+async function submitRecording() {
+  const r = ui.rec; r.errors = {};
+  if (!student(r.sid)) r.errors.name = 'Pick your name before you submit.';
+  else if (student(r.sid).choirId !== assignment(r.aid)?.choirId) r.errors.name = 'Pick your name from this choir.';
+  if (!r.take) r.errors.take = 'Record the phrase before you submit.';
+  else if (r.take.result.status === 'silent') r.errors.take = 'We couldn\'t hear you. Record the phrase again before you submit.';
+  else if (r.take.sid !== r.sid || r.take.aid !== r.aid) r.errors.take = 'Your take was for a different assignment or name. Record again.';
+  if (Object.keys(r.errors).length) { render(); window.scrollTo(0, 0); return; }
+  const a = assignment(r.aid); const now = new Date().toISOString();
+  let audio = null;
+  if (!r.take.demo && r.take.blob && r.take.blob.size < 1.5e6) { try { audio = await blobToDataURL(r.take.blob); } catch (e) { } }
+  const data = { assignmentId: a.id, studentId: r.sid, section: secFor(a, r.sid), at: now, late: new Date(now) > dueEnd(a.due), remarks: r.remarks.trim(), status: r.take.result.status, reason: r.take.result.reason || '', flags: r.take.result.flags || [], demoSeed: r.take.demo ? r.take.seed : null, noisy: false, audio, offset: r.take.offset, reviewed: false };
+  let id;
+  const ed = r.editId && db.submissions.find(s => s.id === r.editId);
+  if (ed && ed.assignmentId === a.id && ed.studentId === r.sid) { Object.assign(ed, data); id = ed.id; }
+  else { id = uid(); db.submissions.push({ id, ...data }); }
+  if (!audio && !r.take.demo) audioCache[id] = r.take.url;
+  else delete audioCache[id];
+  db.me = r.sid; save();
+  stopTake(); ui.rec = null;
+  go('dash');
+  toast(data.late ? 'Sent! It\'s marked late, and your conductor can review it.' : 'Sent! Your conductor can review it now.');
+}
+
+/* ---------- actions ---------- */
+const actions = {
+  role(el) { if (route.role === el.dataset.role) return; route.role = el.dataset.role; go('dash'); },
+  nav(el) { const v = el.dataset.view; if (v === 'record') { ui.rec = newRec(); } if (v === 'class') { ui.cls.err = ''; ui.cls.confirm = false; } go(v); },
+  reset() { if (!confirm('Reset the demo? This restores the sample class, assignments and submissions.')) return; stopAllAudio(); db = seedDB(); save(); ui.create = null; ui.rec = null; ui.cls = { name: '', section: 'Soprano', err: '', filter: 'All', sel: null, confirm: false, choir: null, choirForm: null, choirName: '', choirDesc: '', confirmChoir: false, delMode: 'move', delTarget: '', edit: null, bulk: false, picked: [], bulkSection: 'Alto', bulkChoir: '', bulkConfirm: false, bulkErr: '' }; ui.dashChoir = 'all'; ui.parts = null; ui.print.choir = 'all'; ui.print.aid = 'all'; go('dash'); toast('Demo data restored'); },
+  'open-review'(el) { go('review', { id: el.dataset.id }); },
+  'review-assignment'(el) { const q = reviewQueue(el.dataset.id); const firstUnrev = q.find(s => !s.reviewed) || q[0]; if (firstUnrev) go('review', { id: firstUnrev.id }); },
+  'review-step'(el) { const sub = db.submissions.find(s => s.id === route.params.id); const q = reviewQueue(sub.assignmentId); let i = q.findIndex(s => s.studentId === sub.studentId); i = (i + Number(el.dataset.dir) + q.length) % q.length; go('review', { id: q[i].id }); },
+  'toggle-reviewed'() { const sub = db.submissions.find(s => s.id === route.params.id); if (!sub) return; setReviewed(sub, !sub.reviewed); save(); toast(sub.reviewed ? 'Marked as reviewed' : 'Marked as not reviewed'); },
+  'save-remarks'(el) { const sub = db.submissions.find(s => s.id === route.params.id); if (!sub) return; const v = ($('#cr-text')?.value || '').trim(); sub.conductorRemarks = v; sub.remarksAt = v ? new Date().toISOString() : null;
+    if (el.dataset.review && !sub.reviewed) setReviewed(sub, true);
+    save(); const sv = $('#cr-saved'); if (sv) sv.textContent = v ? 'Saved ' + fmtWhen(sub.remarksAt) + ' · the student can see this' : 'Remarks cleared.';
+    toast(el.dataset.review ? 'Remarks saved and marked as reviewed' : v ? 'Remarks saved' : 'Remarks cleared'); },
+  'play-toggle'() { if (!player) return; if (player.audio.paused) player.audio.play(); else player.audio.pause(); },
+  seek(el, e) { if (!player) return; const r = el.getBoundingClientRect(); const d = player.audio.duration || 0; player.audio.currentTime = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * d; player.tick?.(); },
+  'play-from'(el) { playFromBeat(Number(el.dataset.beat)); },
+  note(el) { if (route.view === 'review') playFromBeat(Number(el.dataset.beat)); else if (route.view === 'record' && takePlayer && ui.rec?.take) { const a = assignment(ui.rec.aid), p = pieceOf(a); takePlayer.audio.currentTime = Math.max(0, ui.rec.take.offset + (Number(el.dataset.beat) - (a.start - 1) * p.beats) * 60 / a.tempo - 0.15); takePlayer.audio.play(); } else if (route.view === 'record') { const p = pieceOf(assignment(ui.rec.aid)); const n = p.parts[secFor(assignment(ui.rec.aid), ui.rec.sid)]?.[Number(el.dataset.idx)]; if (n?.midi != null) tone(ac(), n.midi, ac().currentTime + 0.02, 0.6); } },
+  'use-sample'() { const c = ui.create; const p = buildSamplePiece(); p.id = uid(); c.piece = p; c.fileError = null; c.start = 1; c.end = 4; c.pickStage = 0; if (!c.name) c.name = 'Light on the Water · opening'; refreshCreateErrors(); render(); toast('Sample piece loaded'); },
+  'download-sample'() { const blob = new Blob([toMusicXML(buildSamplePiece())], { type: 'application/vnd.recordare.musicxml+xml' }); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = 'light-on-the-water.musicxml'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000); toast('Sample MusicXML downloaded'); },
+  measure(el) { const c = ui.create; const m = Number(el.dataset.m); if (c.pickStage === 0) { c.start = m; c.end = null; c.pickStage = 1; } else { if (m < c.start) { c.end = c.start; c.start = m; } else c.end = m; c.pickStage = 0; } refreshCreateErrors(); render(); },
+  publish() { const c = ui.create; c.tried = true; c.errors = createErrors(c); if (Object.keys(c.errors).length) { render(); window.scrollTo(0, 0); return; }
+    if (!db.pieces[c.piece.id]) db.pieces[c.piece.id] = c.piece;
+    const keep = {}; choirStudents(c.choirId).forEach(x => { if (c.parts[x.id] && c.parts[x.id] !== x.section) keep[x.id] = c.parts[x.id]; });
+    db.assignments.push({ id: uid(), choirId: c.choirId, sections: keep, name: c.name.trim(), pieceId: c.piece.id, start: c.start, end: c.end, due: c.due, tempo: Number(c.tempo), createdAt: new Date().toISOString() });
+    save(); ui.create = null; go('dash'); toast('Published. Students can see it now.'); },
+  'add-student'() { const c = ui.cls; const name = c.name.trim().replace(/\s+/g, ' ');
+    if (!name) { c.err = 'Type the student\'s name.'; render(); $('#cl-name')?.focus(); return; }
+    if (!choir(c.choir)) { c.err = 'Create a choir first.'; render(); return; }
+    if (choirStudents(c.choir).some(s => s.name.toLowerCase() === name.toLowerCase())) { c.err = `${name} is already in ${choir(c.choir).name}.`; render(); $('#cl-name')?.focus(); return; }
+    const s = { id: uid(), name, section: c.section, choirId: c.choir }; db.students.push(s); save(); c.name = ''; c.err = ''; c.sel = s.id; c.confirm = false; if (c.filter !== 'All' && c.filter !== s.section) c.filter = 'All'; render(); toast(`${name} added to ${s.section}`); $('#cl-name')?.focus(); },
+  filter(el) { ui.cls.filter = el.dataset.s; ui.cls.confirm = false; const first = db.students.find(s => el.dataset.s === 'All' || s.section === el.dataset.s); if (ui.cls.sel && student(ui.cls.sel) && (el.dataset.s === 'All' || student(ui.cls.sel).section === el.dataset.s)) { } else ui.cls.sel = first?.id || null; render(); },
+  'select-student'(el) { ui.cls.sel = el.dataset.id; ui.cls.confirm = false; ui.cls.edit = null; render(); },
+  'ask-remove'() { ui.cls.confirm = true; render(); },
+  'cancel-remove'() { ui.cls.confirm = false; render(); },
+  'confirm-remove'() { const snap = snapshot(); const id = ui.cls.sel; const s = student(id); db.students = db.students.filter(x => x.id !== id); db.submissions = db.submissions.filter(x => x.studentId !== id); if (db.me === id) db.me = db.students[0]?.id || null; save(); ui.cls.sel = null; ui.cls.confirm = false; render(); toastUndo(`${s.name} removed from ${choir(s.choirId)?.name || 'the choir'}`, snap); },
+  record(el) { ui.rec = newRec(el.dataset.aid); go('record'); },
+  'edit-latest'(el) { const L = subsFor(el.dataset.aid, db.me)[0]; ui.rec = newRec(el.dataset.aid, L?.id); go('record'); },
+  'rec-start'() { startRecording(); },
+  'rec-stop'() { abortRun(); ui.rec.status = 'idle'; render(); toast('Recording stopped. Nothing was saved.'); },
+  'demo-singer'() { demoSinger(); },
+  'take-toggle'() { if (!takePlayer) setupTakePlayer(); if (!takePlayer) return; if (takePlayer.audio.paused) takePlayer.audio.play(); else takePlayer.audio.pause(); },
+  'take-seek'(el, e) { if (!takePlayer) return; const r = el.getBoundingClientRect(); const d = takePlayer.audio.duration; if (!isFinite(d)) return; takePlayer.audio.currentTime = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * d; takePlayer.tick?.(); },
+  submit() { submitRecording(); },
+  'print-open'(el) { ui.print.section = el.dataset.s || 'All'; ui.print.choir = el.dataset.choir || 'all'; ui.print.aid = 'all'; go('print'); },
+  'dash-choir'(el) { ui.dashChoir = el.dataset.id; render(); },
+  'edit-parts'(el) { const a = assignment(el.dataset.id); ui.parts = { map: { ...(a.sections || {}) }, err: '' }; go('parts', { id: a.id }); },
+  'parts-reset'() { ui.parts.map = {}; ui.parts.err = ''; render(); },
+  'parts-save'() { const a = assignment(route.params.id); const piece = pieceOf(a); const P = ui.parts;
+    const miss = choirStudents(a.choirId).filter(x => !(P.map[x.id] || (piece.parts[x.section] ? x.section : '')));
+    if (miss.length) { P.err = `Choose a part for ${miss.map(x => x.name).join(', ')}. This piece has no part for their section.`; render(); window.scrollTo(0, 0); return; }
+    const keep = {}; choirStudents(a.choirId).forEach(x => { if (P.map[x.id] && P.map[x.id] !== x.section) keep[x.id] = P.map[x.id]; });
+    a.sections = keep; save(); ui.parts = null; go('dash'); toast('Voice parts saved'); },
+  'create-reset-parts'() { ui.create.parts = {}; refreshCreateErrors(); render(); },
+  'choir-select'(el) { Object.assign(ui.cls, { choir: el.dataset.id, sel: null, filter: 'All', confirm: false, confirmChoir: false, err: '', edit: null, picked: [], bulkConfirm: false, bulkErr: '' }); render(); },
+  'choir-new'() { ui.cls.choirForm = { mode: 'new', err: '' }; ui.cls.choirName = ''; ui.cls.choirDesc = ''; ui.cls.confirmChoir = false; render(); $('#ch-name')?.focus(); },
+  'choir-rename'() { ui.cls.choirForm = { mode: 'rename', err: '' }; ui.cls.choirName = choir(ui.cls.choir)?.name || ''; ui.cls.choirDesc = choir(ui.cls.choir)?.desc || ''; ui.cls.confirmChoir = false; render(); $('#ch-name')?.focus(); },
+  'choir-cancel'() { ui.cls.choirForm = null; render(); },
+  'choir-save'() { const F = ui.cls.choirForm; if (!F) return; const name = (ui.cls.choirName || '').trim().replace(/\s+/g, ' ');
+    if (!name) { F.err = 'Type a name for the choir.'; render(); $('#ch-name')?.focus(); return; }
+    if (db.choirs.some(c => c.name.toLowerCase() === name.toLowerCase() && !(F.mode === 'rename' && c.id === ui.cls.choir))) { F.err = `There's already a choir called ${name}.`; render(); $('#ch-name')?.focus(); return; }
+    const desc = (ui.cls.choirDesc || '').trim();
+    if (F.mode === 'new') { const ch = { id: uid(), name, desc }; db.choirs.push(ch); Object.assign(ui.cls, { choir: ch.id, sel: null, filter: 'All' }); toast(`${name} created. Add its singers next.`); }
+    else { Object.assign(choir(ui.cls.choir), { name, desc }); toast('Choir updated'); }
+    ui.cls.choirForm = null; save(); render(); },
+  'choir-ask-delete'() { ui.cls.confirmChoir = true; ui.cls.choirForm = null; render(); },
+  'choir-keep'() { ui.cls.confirmChoir = false; render(); },
+  'choir-delete'() { const snap = snapshot(); const id = ui.cls.choir; const ch = choir(id); const c = ui.cls;
+    if (c.delMode === 'move' && choir(c.delTarget)) {
+      const tgt = c.delTarget;
+      choirStudents(id).forEach(x => { const twin = choirStudents(tgt).find(y => y.name.toLowerCase() === x.name.toLowerCase());
+        if (twin) { db.submissions.forEach(sb => { if (sb.studentId === x.id) sb.studentId = twin.id; }); db.assignments.forEach(a => { if (a.sections && a.sections[x.id]) { a.sections[twin.id] = a.sections[x.id]; delete a.sections[x.id]; } }); if (db.me === x.id) db.me = twin.id; db.students = db.students.filter(y => y.id !== x.id); }
+        else x.choirId = tgt; });
+      db.assignments.forEach(a => { if (a.choirId === id) a.choirId = tgt; });
+      db.choirs = db.choirs.filter(x => x.id !== id);
+      Object.assign(c, { choir: tgt, confirmChoir: false, sel: null, filter: 'All' }); if (ui.dashChoir === id) ui.dashChoir = 'all';
+      save(); render(); toastUndo(`${ch.name} merged into ${choir(tgt).name}`, snap); return;
+    }
+    const sids = new Set(choirStudents(id).map(x => x.id)); const aids = new Set(db.assignments.filter(a => a.choirId === id).map(a => a.id));
+    db.submissions = db.submissions.filter(x => !sids.has(x.studentId) && !aids.has(x.assignmentId)); db.students = db.students.filter(x => !sids.has(x.id)); db.assignments = db.assignments.filter(a => !aids.has(a.id)); db.choirs = db.choirs.filter(c2 => c2.id !== id);
+    if (!student(db.me)) db.me = db.students[0]?.id || null; if (ui.dashChoir === id) ui.dashChoir = 'all';
+    Object.assign(c, { choir: db.choirs[0]?.id || null, confirmChoir: false, sel: null, filter: 'All' }); save(); render(); toastUndo(`${ch.name} deleted`, snap); },
+  undo() { if (!undoSnap) return; db = JSON.parse(undoSnap); undoSnap = null; save(); $('#toast').classList.remove('show'); ui.cls.confirm = false; ui.cls.confirmChoir = false; ui.cls.bulkConfirm = false; if (!choir(ui.cls.choir)) ui.cls.choir = db.choirs[0]?.id || null; render(); toast('Undone'); },
+  'edit-student'() { const s = student(ui.cls.sel); ui.cls.edit = { name: s.name, section: s.section, choir: s.choirId, keep: false, err: '' }; ui.cls.confirm = false; render(); $('#ed-name')?.focus(); },
+  'edit-cancel'() { ui.cls.edit = null; render(); },
+  'edit-save'() { const E = ui.cls.edit; const s = student(ui.cls.sel); const name = E.name.trim().replace(/\s+/g, ' ');
+    if (!name) { E.err = 'Type the student\'s name.'; render(); $('#ed-name')?.focus(); return; }
+    const moving = E.choir !== s.choirId;
+    const clash = (cid, exceptId) => choirStudents(cid).some(y => y.id !== exceptId && y.name.toLowerCase() === name.toLowerCase());
+    if (clash(s.choirId, s.id) && !(moving && !E.keep)) { E.err = `${name} is already in ${choir(s.choirId).name}.`; render(); return; }
+    if (moving && clash(E.choir, null)) { E.err = `${name} is already in ${choir(E.choir).name}.`; render(); return; }
+    const oldSec = s.section;
+    if (moving && E.keep) { s.name = name; s.section = E.section; db.students.push({ id: uid(), name, section: E.section, choirId: E.choir }); toast(`${name} saved and added to ${choir(E.choir).name}`); }
+    else { s.name = name; s.section = E.section; if (moving) { db.assignments.forEach(a => { if (a.choirId === s.choirId && a.sections) delete a.sections[s.id]; }); s.choirId = E.choir; ui.cls.choir = E.choir; toast(`${name} moved to ${choir(E.choir).name}`); } else toast(`${name} updated`); }
+    if (oldSec !== E.section) db.assignments.forEach(a => { if (a.sections && a.sections[s.id] === E.section) delete a.sections[s.id]; });
+    ui.cls.edit = null; save(); render(); },
+  'bulk-toggle'() { Object.assign(ui.cls, { bulk: !ui.cls.bulk, picked: [], bulkConfirm: false, bulkErr: '', edit: null, confirm: false }); const o = db.choirs.find(x => x.id !== ui.cls.choir); if (o && !db.choirs.some(x => x.id === ui.cls.bulkChoir && x.id !== ui.cls.choir)) ui.cls.bulkChoir = o.id; render(); },
+  'pick-all'() { const c = ui.cls; const list = choirStudents(c.choir).filter(x => c.filter === 'All' || x.section === c.filter).map(x => x.id); c.picked = c.picked.length === list.length ? [] : list; render(); },
+  'bulk-section'() { const c = ui.cls; c.picked.forEach(id => { const x = student(id); x.section = c.bulkSection; db.assignments.forEach(a => { if (a.sections && a.sections[id] === c.bulkSection) delete a.sections[id]; }); }); save(); toast(`${c.picked.length} student${c.picked.length > 1 ? 's' : ''} now ${c.bulkSection}`); c.picked = []; render(); },
+  'bulk-move'() { const c = ui.cls; const tgt = c.bulkChoir; const clashes = c.picked.filter(id => choirStudents(tgt).some(y => y.name.toLowerCase() === student(id).name.toLowerCase()));
+    if (clashes.length) { c.bulkErr = `${clashes.map(id => student(id).name).join(', ')} ${clashes.length > 1 ? 'are' : 'is'} already in ${choir(tgt).name}. Unselect ${clashes.length > 1 ? 'them' : 'that student'} first.`; render(); return; }
+    const snap = snapshot(); const n = c.picked.length; c.picked.forEach(id => { db.assignments.forEach(a => { if (a.choirId === c.choir && a.sections) delete a.sections[id]; }); student(id).choirId = tgt; });
+    c.picked = []; c.bulkErr = ''; save(); render(); toastUndo(`${n} student${n > 1 ? 's' : ''} moved to ${choir(tgt).name}`, snap); },
+  'bulk-remove-ask'() { ui.cls.bulkConfirm = true; render(); },
+  'bulk-remove-cancel'() { ui.cls.bulkConfirm = false; render(); },
+  'bulk-remove'() { const c = ui.cls; const snap = snapshot(); const ids = new Set(c.picked); const n = ids.size; db.students = db.students.filter(x => !ids.has(x.id)); db.submissions = db.submissions.filter(x => !ids.has(x.studentId)); if (!student(db.me)) db.me = db.students[0]?.id || null; c.picked = []; c.bulkConfirm = false; save(); render(); toastUndo(`${n} student${n > 1 ? 's' : ''} removed`, snap); },
+  'print-section'(el) { ui.print.section = el.dataset.s; render(); },
+  print() { doPrint(); }
+};
+function setReviewed(sub, on) {
+  sub.reviewed = on; sub.reviewedAt = on ? new Date().toISOString() : null;
+  const sw = $('#rv-switch'); if (sw) sw.setAttribute('aria-checked', on ? 'true' : 'false');
+  const lb = $('#rv-label'); if (lb) lb.textContent = on ? 'Reviewed' : 'Not reviewed yet';
+  const ch = $('#rv-chip'); if (ch) { ch.textContent = on ? 'Reviewed' : 'Not reviewed'; ch.classList.toggle('ok', on); }
+  const sb = $('#cr-save-rev'); if (sb) sb.style.display = on ? 'none' : '';
+}
+function playFromBeat(beat) {
+  if (!player) return; const { audio, a, piece, sub } = player;
+  audio.currentTime = Math.max(0, (sub.offset || 0) + (beat - (a.start - 1) * piece.beats) * 60 / a.tempo - 0.15); audio.play();
+}
+function refreshCreateErrors() { const c = ui.create; if (c.tried) c.errors = createErrors(c); }
+
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-action]'); if (!el || el.disabled) return;
+  const fn = actions[el.dataset.action]; if (!fn) return;
+  if (el.tagName !== 'LABEL') e.preventDefault();
+  fn(el, e);
+});
+document.addEventListener('keydown', e => {
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('g.note[data-action]')) { e.preventDefault(); actions.note(e.target); }
+  if (e.key === 'Enter' && e.target.id === 'cl-name') { e.preventDefault(); actions['add-student'](); }
+  if (e.key === 'Enter' && e.target.id === 'ed-name') { e.preventDefault(); actions['edit-save'](); }
+  if (e.key === 'Enter' && (e.target.id === 'ch-name' || e.target.id === 'ch-desc')) { e.preventDefault(); actions['choir-save'](); }
+});
+document.addEventListener('input', e => {
+  const path = e.target.dataset.input; if (!path) return;
+  const [obj, key] = path.split('.'); const target = obj === 'create' ? ui.create : obj === 'cls' ? ui.cls : obj === 'edit' ? ui.cls.edit : ui.rec;
+  if (!target) return;
+  let v = e.target.value;
+  if (obj === 'create' && (key === 'start' || key === 'end')) { v = v === '' ? null : Number(v); target[key] = v; target.pickStage = 0; refreshCreateErrors(); const keepId = e.target.id; const pos = e.target.value; render(); const el = document.getElementById(keepId); if (el) { el.focus(); el.value = pos; } return; }
+  target[key] = v;
+  if (obj === 'cls' && key === 'name' && ui.cls.err) { ui.cls.err = ''; e.target.removeAttribute('aria-invalid'); const p = e.target.parentElement.querySelector('.err-text'); if (p) p.remove(); }
+});
+document.addEventListener('change', e => {
+  const k = e.target.dataset.change; if (!k) return;
+  if (k === 'me') { db.me = e.target.value; save(); render(); }
+  if (k === 'print-aid') { ui.print.aid = e.target.value; render(); }
+  if (k === 'pick') { const id = e.target.dataset.id; const c = ui.cls; c.picked = e.target.checked ? [...new Set([...c.picked, id])] : c.picked.filter(x => x !== id); c.bulkErr = ''; render(); }
+  if (k === 'del-mode') { ui.cls.delMode = e.target.value; render(); }
+  if (k === 'del-target') { ui.cls.delTarget = e.target.value; }
+  if (k === 'edit-field') { ui.cls.edit[e.target.dataset.k] = e.target.value; if (e.target.dataset.k === 'choir' && e.target.value === student(ui.cls.sel).choirId) ui.cls.edit.keep = false; render(); }
+  if (k === 'edit-keep') { ui.cls.edit.keep = e.target.checked; render(); }
+  if (k === 'print-choir') { ui.print.choir = e.target.value; ui.print.aid = 'all'; render(); }
+  if (k === 'create-choir') { ui.create.choirId = e.target.value; ui.create.parts = {}; refreshCreateErrors(); render(); }
+  if (k === 'create-part' || k === 'parts-part') { const map = k === 'create-part' ? ui.create.parts : ui.parts.map; const sid = e.target.dataset.sid; const st = student(sid); if (e.target.value === st.section || !e.target.value) delete map[sid]; else map[sid] = e.target.value; if (k === 'create-part') refreshCreateErrors(); else ui.parts.err = ''; render(); }
+  if (k === 'print-opt') { ui.print[e.target.dataset.k] = e.target.checked; render(); }
+  if (k === 'review-sub') go('review', { id: e.target.value });
+  if (k === 'rec-asg') { stopTake(); ui.rec.aid = e.target.value; ui.rec.take = null; ui.rec.errors = {}; if (student(ui.rec.sid)?.choirId !== assignment(ui.rec.aid)?.choirId) ui.rec.sid = ''; render(); }
+  if (k === 'rec-name') { stopTake(); ui.rec.sid = e.target.value; ui.rec.take = null; ui.rec.errors = {}; render(); }
+});
+
+/* file upload */
+const fileInput = $('#file-input');
+async function handleFile(file) {
+  if (!file) return;
+  const c = ui.create || (ui.create = newCreate());
+  const name = file.name;
+  c.piece = null; c.start = null; c.end = null; c.pickStage = 0;
+  if (/\.mxl$/i.test(name)) c.fileError = { title: `${name} can't be used here`, msg: 'Compressed .mxl files aren\'t supported in this demo. Export as uncompressed MusicXML (.musicxml or .xml) instead.' };
+  else if (!/\.(musicxml|xml)$/i.test(name)) c.fileError = { title: `${name} can't be used`, msg: 'Only MusicXML files work. Export the piece as MusicXML from your notation app, with lyrics and a named part for each section, then upload it again.' };
+  else {
+    const res = parseMusicXML(await file.text(), name);
+    if (res.error) c.fileError = res.error;
+    else { c.fileError = null; c.piece = res.piece; c.start = 1; c.end = Math.min(4, res.piece.measures); }
+  }
+  refreshCreateErrors(); render();
+  if (!c.fileError) toast('Score uploaded');
+}
+fileInput.addEventListener('change', () => { handleFile(fileInput.files[0]); fileInput.value = ''; });
+document.addEventListener('dragover', e => { const d = e.target.closest?.('#drop'); if (d) { e.preventDefault(); d.classList.add('over'); } });
+document.addEventListener('dragleave', e => { const d = e.target.closest?.('#drop'); if (d) d.classList.remove('over'); });
+document.addEventListener('drop', e => { const d = e.target.closest?.('#drop'); if (d) { e.preventDefault(); handleFile(e.dataTransfer.files[0]); } });
+
+render();
+</script>
+</body>
+</html>
