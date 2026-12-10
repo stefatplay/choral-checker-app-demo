@@ -81,6 +81,28 @@ label{font-size:12px;font-weight:700;color:var(--text3);display:block;margin-bot
 .err-text{color:#8A2C46;font-size:13px;font-weight:600;margin:4px 0 0}
 .input[aria-invalid="true"],.select[aria-invalid="true"]{border-color:var(--rasp);background:var(--err-s)}
 .mini{font-size:12px}
+
+.mode{display:flex;gap:4px;padding:4px;border-radius:99px;background:rgba(255,255,255,.6);width:max-content;margin:0 auto}
+.mode button{border:0;background:transparent;border-radius:99px;padding:8px 16px;font-weight:800;color:var(--text3);cursor:pointer;font-size:14px}
+.mode button[aria-pressed="true"]{background:#fff;color:var(--text);box-shadow:0 2px 6px rgba(34,48,68,.08)}
+.pin-new{background:var(--lemon);color:var(--warn);border-radius:10px;padding:4px 10px;font-weight:700;font-size:13px}
+.pin-new b{font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:.12em;font-size:15px;color:var(--text)}
+.pin-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.pin-card{border:2px dashed #C9DAF3;border-radius:14px;padding:14px;background:#fff;break-inside:avoid}
+.pin-card .nm{font-size:18px;font-weight:800}.pin-card dl{display:grid;grid-template-columns:auto auto;justify-content:start;column-gap:24px;margin:8px 0}
+.pin-card dt{font-size:11px;font-weight:800;text-transform:uppercase;color:var(--text3)}.pin-card dd{margin:2px 0 0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:20px;font-weight:700;letter-spacing:.1em}
+.rec-wrap{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
+.rec-btn{width:84px;height:84px;border-radius:50%;border:4px solid #fff;background:var(--rasp);box-shadow:0 0 0 8px var(--err-s),0 10px 22px rgba(242,167,186,.45);cursor:pointer;display:grid;place-items:center;color:var(--text)}
+.rec-btn.live{background:#D9668A;color:#fff}
+.rec-btn[disabled]{opacity:.6}
+.beats{display:flex;gap:8px}.beats i{width:12px;height:12px;border-radius:6px;border:1.5px solid #D3DEEE}.beats i.on{background:var(--cta);border-color:var(--cta)}
+.badge{display:inline-grid;place-items:center;width:22px;height:22px;font-size:12px;font-weight:800;flex:none}
+.badge.P{background:var(--rasp);border-radius:50%}.badge.R{background:#90D4CC;border-radius:6px}
+.stats3{display:grid;grid-template-columns:1fr 1fr;gap:10px}.stat{border:1px solid var(--line);border-radius:14px;padding:10px 12px}.stat b{font-size:22px}
+.note-box{background:var(--ice);border-radius:12px;padding:10px 12px;font-size:14px}
+.textarea{width:100%;min-height:80px;border-radius:12px;border:1.5px solid var(--line);background:var(--tint);padding:10px 12px;font-size:15px;color:var(--text);font-family:inherit}
+.staff [fill="var(--pitch)"]{fill:#D9668A}.staff [stroke="var(--pitch)"]{stroke:#D9668A}.staff [fill="var(--pri)"]{fill:#3E9F94}.staff [stroke="var(--pri)"]{stroke:#3E9F94}.staff #playhead{stroke:#689CF2}
+@media print{body{background:#fff}.top,#app > *:not(#print-cards),#toast,.no-print{display:none!important}#print-cards{display:block!important;border:0;box-shadow:none}.pin-cards{grid-template-columns:1fr 1fr}}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--text);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
 #toast.show{opacity:1}
 </style>
@@ -296,6 +318,143 @@ function staffSVG(piece, section, a, opt = {}) {
   if (!opt.noHead) s += `<line id="playhead" x1="${X(sb) - 8}" x2="${X(sb) - 8}" y1="${top - 22}" y2="${bottom + 16}" stroke="var(--pri)" stroke-width="2.5" opacity="${opt.showHead ? 1 : 0}"/>`;
   return s + '</svg>';
 }
+function demoErrors(seed, notes) {
+  const sung = notes.filter(n => n.midi != null);
+  const rnd = mulberry32(seed);
+  if (sung.length < 3) return { pitchIdx: null, rhythmIdx: null, wordIdx: null };
+  const p = sung[1 + Math.floor(rnd() * (sung.length - 1))];
+  const cand = sung.filter((n, k) => k > 0 && n.midi !== sung[k - 1].midi && n.idx !== p.idx);
+  const r = cand.length ? cand[Math.floor(rnd() * cand.length)] : null;
+  const withLyr = sung.filter(n => n.lyric && n.idx !== p.idx && (!r || n.idx !== r.idx));
+  const w = withLyr[Math.floor(rnd() * withLyr.length)];
+  return { pitchIdx: p.idx, cents: rnd() < 0.5 ? -90 : 95, rhythmIdx: r ? r.idx : null, delay: rnd() < 0.5 ? 0.28 : -0.24, wordIdx: w ? w.idx : null };
+}
+let actx = null;
+function ac() { if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); return actx; }
+function tone(ctx, midi, t, dur, vol = 0.2) {
+  const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'triangle'; o.frequency.value = mtof(midi);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.04); g.gain.setValueAtTime(vol, t + dur - 0.1); g.gain.linearRampToValueAtTime(0, t + dur);
+  o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + dur + 0.05);
+}
+function click(ctx, t, accent) {
+  const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'square'; o.frequency.value = accent ? 1760 : 1100;
+  g.gain.setValueAtTime(accent ? 0.22 : 0.15, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
+  o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + 0.06);
+}
+async function synthTake(a, section, seed, noisy, opts = {}) {
+  const piece = pieceOf(a); const notes = phraseNotes(piece, section, a); const sung = notes.filter(n => n.midi != null);
+  const spb = 60 / a.tempo; const sb = (a.start - 1) * piece.beats; const off = 0.5;
+  const phraseBeats = (a.end - a.start + 1) * piece.beats;
+  const sr = 22050; const len = off + phraseBeats * spb + 0.6;
+  const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  const ctx = new OAC(1, Math.ceil(len * sr), sr);
+  const err = opts.clean ? {} : demoErrors(seed, notes);
+  let lastV = 'uh';
+  const ev = sung.map(n => ({ n, v: (() => { const v = n.lyric ? (lastV = vowelOf(n.lyric)) : lastV; return n.idx === err.wordIdx ? WRONG_VOWEL[v] : v; })(), t: off + (n.start - sb) * spb + (n.idx === err.rhythmIdx ? err.delay : 0), f: mtof(n.midi) * Math.pow(2, (n.idx === err.pitchIdx ? err.cents : 0) / 1200), end: off + (n.start + n.dur - sb) * spb - 0.05 }));
+  ev.forEach((e, k) => { const nx = ev[k + 1]; if (nx && nx.t < e.end + 0.02) e.end = nx.t - 0.03; });
+  const master = ctx.createGain(); master.gain.value = noisy ? 0.12 : 0.9; master.connect(ctx.destination);
+  for (const e of ev) {
+    const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = e.f;
+    const lfo = ctx.createOscillator(); lfo.frequency.value = 5.5; const lg = ctx.createGain(); lg.gain.value = e.f * 0.006; lfo.connect(lg).connect(o.frequency);
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1400; lp.Q.value = 0.7;
+    const pk = 0.22 * vowelGain(e.f, e.v, opts.formantScale || 1);
+    const g = ctx.createGain(); g.gain.setValueAtTime(0, e.t); g.gain.linearRampToValueAtTime(pk, e.t + 0.06); g.gain.setValueAtTime(pk, Math.max(e.t + 0.07, e.end - 0.05)); g.gain.linearRampToValueAtTime(0, e.end);
+    const lg2 = ctx.createGain(); lg2.gain.value = VOICE_MIX.direct; o.connect(lp).connect(lg2).connect(g);
+    VOWEL_F[e.v].forEach((F, i) => { const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; const f = F * (opts.formantScale || 1); bp.frequency.value = f; bp.Q.value = f / VOICE_MIX.bw[i]; const fg = ctx.createGain(); fg.gain.value = VOICE_MIX.formant[i]; o.connect(bp).connect(fg).connect(g); });
+    g.connect(master); o.start(e.t); o.stop(e.end + 0.02); lfo.start(e.t); lfo.stop(e.end + 0.02);
+  }
+  const nb = ctx.createBuffer(1, Math.ceil(len * sr), sr); const nd = nb.getChannelData(0); const rnd = mulberry32(seed * 7 + 3);
+  for (let i = 0; i < nd.length; i++) nd[i] = (rnd() * 2 - 1) * (noisy ? 0.35 : 0.004);
+  const ns = ctx.createBufferSource(); ns.buffer = nb; ns.connect(ctx.destination); ns.start(0);
+  return await ctx.startRendering();
+}
+function wavBlob(buffer) {
+  const ch = buffer.getChannelData(0), sr = buffer.sampleRate, n = ch.length;
+  const ab = new ArrayBuffer(44 + n * 2), v = new DataView(ab);
+  const w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
+  for (let i = 0; i < n; i++) { const s = Math.max(-1, Math.min(1, ch[i])); v.setInt16(44 + i * 2, s < 0 ? s * 0x8000 : s * 0x7FFF, true); }
+  return new Blob([ab], { type: 'audio/wav' });
+}
+function analyzeTake(buffer, offset, a, section, latencyTol) {
+  const piece = pieceOf(a); const notes = phraseNotes(piece, section, a).filter(n => n.midi != null);
+  const spb = 60 / a.tempo; const sb = (a.start - 1) * piece.beats;
+  const src = buffer.getChannelData(0); const fac = Math.max(1, Math.round(buffer.sampleRate / 16000)); const sr = buffer.sampleRate / fac;
+  const data = new Float32Array(Math.floor(src.length / fac)); for (let i = 0; i < data.length; i++) { let s = 0; for (let j = 0; j < fac; j++) s += src[i * fac + j]; data[i] = s / fac; }
+  const frame = Math.floor(0.045 * sr), hop = Math.floor(0.02 * sr);
+  const minLag = Math.floor(sr / 1100), maxLag = Math.floor(sr / 70);
+  const track = [];
+  const tEnd = offset + ((a.end - a.start + 1) * piece.beats) * spb + 0.3;
+  let rmsSum = 0, rmsN = 0;
+  for (let st = Math.max(0, Math.floor((offset - 0.4) * sr)); st + frame < data.length && st / sr < tEnd; st += hop) {
+    let e = 0; for (let i = 0; i < frame; i++) e += data[st + i] * data[st + i];
+    const rms = Math.sqrt(e / frame); rmsSum += rms; rmsN++;
+    let f = null;
+    if (rms > 0.008) {
+      const r = new Float32Array(maxLag + 2);
+      for (let lag = minLag - 1; lag <= maxLag + 1; lag++) { let c = 0, e1 = 0, e2 = 0; for (let i = 0; i < frame - lag; i++) { const x = data[st + i], y = data[st + i + lag]; c += x * y; e1 += x * x; e2 += y * y; } r[lag] = c / Math.sqrt(e1 * e2 + 1e-12); }
+      let best = 0; for (let lag = minLag; lag <= maxLag; lag++) if (r[lag] > best) best = r[lag];
+      if (best > 0.75) {
+        let lag = minLag; while (lag < maxLag && r[lag] > 0.3) lag++;
+        for (; lag <= maxLag; lag++) { if (r[lag] >= 0.9 * best && r[lag] >= r[lag - 1] && r[lag] >= r[lag + 1]) break; }
+        if (lag <= maxLag) { const d = r[lag - 1] - 2 * r[lag] + r[lag + 1]; const sh = d ? 0.5 * (r[lag - 1] - r[lag + 1]) / d : 0; f = sr / (lag + sh); }
+      }
+    }
+    track.push({ t: st / sr + frame / sr / 2, f, rms });
+  }
+  const avgRms = rmsN ? rmsSum / rmsN : 0;
+  if (avgRms < 0.006) return { status: 'silent' };
+  const cents = (f, midi) => { let c = 1200 * Math.log2(f / mtof(midi)); c = ((c % 1200) + 1800) % 1200 - 600; return c; };
+  const flags = []; let voicedNotes = 0;
+  notes.forEach((n, k) => {
+    const on = offset + (n.start - sb) * spb, dur = n.dur * spb;
+    const win = track.filter(p => p.t >= on + 0.25 * dur && p.t <= on + 0.85 * dur && p.f);
+    if (win.length < 2) { flags.push({ type: 'rhythm', idx: n.idx, detail: 'Not heard (missing, very quiet or cut short)' }); return; }
+    voicedNotes++;
+    const cs = win.map(p => cents(p.f, n.midi)).sort((x, y) => x - y); const med = cs[Math.floor(cs.length / 2)];
+    if (Math.abs(med) > 55) flags.push({ type: 'pitch', idx: n.idx, detail: `Sung ${med < 0 ? 'lower' : 'higher'} than written (about ${Math.round(Math.abs(med) / 5) * 5} cents)` });
+    const prev = notes[k - 1];
+    if (prev && prev.midi !== n.midi && Math.abs(med) <= 55) {
+      const cand = track.filter(p => p.t >= on - 0.4 && p.t <= on + 0.5);
+      let hit = null;
+      for (let i = 0; i < cand.length - 1; i++) { const p = cand[i], q = cand[i + 1]; if (p.f && q.f && Math.abs(cents(p.f, n.midi)) < 70 && Math.abs(cents(q.f, n.midi)) < 70) { hit = p.t - 0.02; break; } }
+      if (hit != null) { const d = hit - on; if (Math.abs(d) > latencyTol) flags.push({ type: 'rhythm', idx: n.idx, detail: `Came in ${d > 0 ? 'late' : 'early'} (about ${Math.round(Math.abs(d) * 100) * 10} ms)` }); }
+    }
+  });
+  if (voicedNotes < notes.length * 0.4) return { status: 'couldnt', reason: 'There was too much background noise, or the singing was too quiet, to follow the notes. No flags are shown.', flags: [] };
+  return { status: 'checked', flags: flags.sort((x, y) => x.idx - y.idx) };
+}
+const VOWEL_F = { ah: [730, 1090, 2440], eh: [530, 1840, 2480], ih: [390, 1990, 2550], ee: [270, 2290, 3010], oh: [570, 840, 2410], oo: [300, 870, 2240], uh: [640, 1190, 2390] };
+const WRONG_VOWEL = { ee: 'oh', ih: 'oo', eh: 'oo', ah: 'ee', oh: 'ee', oo: 'ah', uh: 'ee' };
+function vowelOf(lyric) {
+  const w = String(lyric || '').toLowerCase().replace(/[^a-z]/g, '');
+  if (/ee|ea|ey|ie/.test(w)) return 'ee'; if (/oo|ou|ew|ue/.test(w)) return 'oo'; if (/igh/.test(w)) return 'ah';
+  if (/o/.test(w)) return 'oh'; if (/a/.test(w)) return 'ah'; if (/i/.test(w)) return 'ih'; if (/e/.test(w)) return 'eh'; if (/u/.test(w)) return 'oo'; return 'uh';
+}
+const VOICE_MIX = { direct: 1.0, formant: [1.6, 1.1, 0.6], bw: [160, 200, 260] };
+// Keeps every vowel about as loud as the plain demo voice, so vowels don't change where notes seem to start.
+function vowelGain(f0, v, scale) {
+  const lp = f => 1 / Math.sqrt(1 + Math.pow(f / 1400, 4));
+  const bp = (f, F, bw) => 1 / Math.sqrt(1 + Math.pow(F / bw, 2) * Math.pow(f / F - F / f, 2));
+  let P = 0, P0 = 0;
+  for (let k = 1; k * f0 < 6000; k++) { const f = k * f0; let h = VOICE_MIX.direct * lp(f); VOWEL_F[v].forEach((F, i) => { h += VOICE_MIX.formant[i] * bp(f, F * scale, VOICE_MIX.bw[i]); }); P += h * h / (k * k); P0 += lp(f) * lp(f) / (k * k); }
+  return Math.sqrt(P0 / P);
+}
+function friendlyFlag(f) {
+  const m = /about (\d+)/.exec(f.detail); const n = m ? Number(m[1]) : 0;
+  if (f.type === 'pitch') { const hi = /higher/.test(f.detail); return { title: hi ? 'A little sharp' : 'A little flat', text: `You sang ${n >= 80 ? 'about a semitone' : 'slightly'} ${hi ? 'higher' : 'lower'} than the written note.` }; }
+  if (f.type === 'words') { const w = (/^"([^"]*)"/.exec(f.detail) || [])[1] || 'this word'; return { title: 'Check the word', text: `"${esc(w)}" sounded different from your conductor's reference recording.` }; }
+  if (/Not heard/.test(f.detail)) return { title: 'Note not heard', text: 'This note was missing, very quiet or cut short.' };
+  const late = /late/.test(f.detail);
+  return { title: late ? 'Came in late' : 'Came in early', text: `You started this note ${late ? 'after' : 'before'} the beat (about ${n} ms). Count the clicks and breathe early.` };
+}
+function headTo(beat, a, piece, follow) {
+  const ph = $('#playhead'); if (!ph) return;
+  const sb = (a.start - 1) * piece.beats; const x = 74 + (beat - sb) * 44;
+  ph.setAttribute('x1', x); ph.setAttribute('x2', x); ph.setAttribute('opacity', 1);
+  if (follow) { const w = $('.staff-wrap'); if (w) w.scrollLeft = Math.max(0, x - w.clientWidth / 3); }
+}
 /* ===== online app ===== */
 // ---- your Supabase project (the publishable key is meant to sit in a web page) ----
 const SUPABASE_URL = 'https://vczdpbdmmowizjzdduoc.supabase.co';
@@ -362,9 +521,10 @@ async function loadAll() {
     const roles = Object.fromEntries(staff.map(r => [r.choir_id, r.role]));
     S.choirs = choirs.map(c => ({ ...c, role: roles[c.id] || 'owner' }));
     if (!S.choirs.some(c => c.id === S.sel)) S.sel = S.choirs[0]?.id || null;
-    S.students = S.choirs.length ? await db('students?select=id,choir_id,name,section,created_at&order=name.asc') : [];
+    S.students = S.choirs.length ? await db('students?select=id,choir_id,name,section,has_pin,lock_until,created_at&order=name.asc') : [];
     const rows = S.choirs.length ? await db('assignments?select=id,choir_id,piece_id,name,start_bar,end_bar,due,tempo_unit,tempo_num,tempo_q,part_map,part_src,student_parts,created_at,pieces(id,title,file_name,parsed)&order=created_at.desc') : [];
     S.assignments = rows.map(toA).filter(a => a.piece);
+    S.subs = rows.length ? await db('submissions?select=id,assignment_id,student_id,sent_at,late,status,reviewed&order=sent_at.desc') : [];
     S.loadedAt = new Date();
   } catch (e) { S.err = friendly(e); }
   S.loading = false; render();
@@ -470,7 +630,8 @@ function asgCard(ch) {
     const secRows = ch.sections.map(sec => { const ms = members.filter(m => m.section === sec); const changed = ms.filter(m => a.sections && a.sections[m.id]).length; return `<div class="kv-row"><span>${esc(sec)} <span class="mini">(${ms.length})</span></span><span>${a.partMap[sec] ? esc(partName(piece, a.partMap[sec])) : '<span class="small">no part</span>'}${changed ? ` <span class="tag">${changed} changed</span>` : ''}</span></div>`; }).join('');
     const pv = sing.find(p => p.id === S.prevPart) || sing.find(p => Object.values(a.partMap).includes(p.id)) || sing[0];
     details = `<div class="card" style="background:var(--tint);box-shadow:none"><div class="row between"><div><span class="small" style="font-weight:800;text-transform:uppercase;letter-spacing:.04em">Assignment details</span><h2>${esc(a.name)}</h2><div class="small">Created ${fmtCreated(a.createdAt)}</div></div>${canEdit ? `<div class="row"><button class="btn" data-act="edit-a" data-id="${a.id}">Edit</button><button class="btn btn-ghost btn-danger" data-act="del-a" data-id="${a.id}">Delete</button></div>` : ''}</div>
-      <div class="kv"><div class="kv-row"><span>Piece</span><span>${esc(piece.title)} <span class="small">· ${esc(piece.fileName || '')}</span></span></div><div class="kv-row"><span>Phrase</span><span>mm. ${a.start}–${a.end} (${a.end - a.start + 1} bar${a.end === a.start ? '' : 's'})</span></div><div class="kv-row"><span>Tempo</span><span>${tempoHTML(a)}</span></div><div class="kv-row"><span>Due</span><span>${fmtDay(a.due)}</span></div><div class="kv-row"><span>Submissions</span><span>0 of ${members.length} sent · students can record once stage 2 is online</span></div></div>
+      <div class="kv"><div class="kv-row"><span>Piece</span><span>${esc(piece.title)} <span class="small">· ${esc(piece.fileName || '')}</span></span></div><div class="kv-row"><span>Phrase</span><span>mm. ${a.start}–${a.end} (${a.end - a.start + 1} bar${a.end === a.start ? '' : 's'})</span></div><div class="kv-row"><span>Tempo</span><span>${tempoHTML(a)}</span></div><div class="kv-row"><span>Due</span><span>${fmtDay(a.due)}</span></div><div class="kv-row"><span>Submissions</span><span>${(() => { const ss = (S.subs || []).filter(x => x.assignment_id === a.id); const who = new Set(ss.map(x => x.student_id)).size; return `${who} of ${members.length} sent${ss.length ? ` · ${ss.filter(x => !x.reviewed).length} to review · ${ss.filter(x => x.late).length} late` : ''}`; })()}</span></div></div>
+      ${(() => { const ss = (S.subs || []).filter(x => x.assignment_id === a.id).slice(0, 6); if (!ss.length) return ''; const num = x => (S.subs || []).filter(y => y.assignment_id === x.assignment_id && y.student_id === x.student_id && new Date(y.sent_at) <= new Date(x.sent_at)).length; return `<div><b>Latest submissions</b><div class="list">${ss.map(x => { const st = S.students.find(y => y.id === x.student_id); return `<div class="item"><span class="av">${esc(initials(st ? st.name : '?'))}</span><div class="grow"><div class="name">${esc(st ? st.name : 'Removed student')}</div><div class="small">${fmtWhen(x.sent_at)} · Submission ${num(x)}${x.status === 'couldnt' ? " · couldn't check" : ''}</div></div>${x.late ? '<span class="tag" style="background:var(--lemon);color:var(--warn)">Late</span>' : ''}<span class="tag">${x.reviewed ? 'Reviewed' : 'Not reviewed'}</span></div>`; }).join('')}</div><p class="hint">Listening and reviewing come in stage 3.</p></div>`; })()}
       <div><b>Voice parts</b><div class="kv">${secRows}</div></div>
       ${pv ? `<div class="row"><span class="small">Score preview:</span>${sing.map(p => `<button type="button" class="chip" data-act="prev-part" data-id="${esc(p.id)}" aria-pressed="${p.id === pv.id}">${esc(p.name)}</button>`).join('')}</div><div class="staff-wrap">${staffSVG(piece, pv.id, a, { noHead: true })}</div>` : ''}</div>`;
   }
@@ -497,10 +658,168 @@ async function publishC() {
   }, C.editId ? 'Assignment saved' : 'Assignment published and saved online');
 }
 
+// ===================== students (choir code + PIN, checked by the server) =====================
+const pieceOf = a => a.piece;
+const STU_KEY = 'cc-student-session', MODE_KEY = 'cc-online-mode';
+let stu = null; try { stu = JSON.parse(sessionStorage.getItem(STU_KEY) || localStorage.getItem(STU_KEY) || 'null'); } catch (e) { }
+const saveStu = v => { stu = v; try { localStorage.removeItem(STU_KEY); sessionStorage.removeItem(STU_KEY); if (v) (v.shared ? sessionStorage : localStorage).setItem(STU_KEY, JSON.stringify(v)); } catch (e) { } };
+const rpc = (fn, args) => call('/rest/v1/rpc/' + fn, { method: 'POST', noAuth: true, body: JSON.stringify(args) });
+let mode = (() => { try { return localStorage.getItem(MODE_KEY) || 'student'; } catch (e) { return 'student'; } })();
+const setMode = m => { mode = m; try { localStorage.setItem(MODE_KEY, m); } catch (e) { } };
+const H = { data: null, loading: false, err: '' };      // student home data
+let R = null;                                           // record screen state
+const SI = { step: 'code', code: '', choir: null, students: [], sid: '', shared: false, err: '' };
+
+function stuA(x) { return { id: x.id, name: x.name, start: x.start_bar, end: x.end_bar, due: x.due, tempo: Number(x.tempo_q), tempoUnit: x.tempo_unit, tempoNum: x.tempo_num, partId: x.part_id, createdAt: x.created_at, piece: x.piece && x.piece.parsed ? { ...x.piece.parsed, title: x.piece.title } : null }; }
+async function loadStudentHome() {
+  H.loading = true; H.err = ''; render();
+  try { const d = await rpc('student_home', { p_token: stu.token }); if (d && d.error === 'signed_out') { saveStu(null); SI.step = 'code'; SI.err = 'You were signed out (your PIN may have been reset). Sign in again.'; H.data = null; H.loading = false; render(); return; } H.data = d; }
+  catch (e) { H.err = friendly(e); }
+  H.loading = false; render();
+}
+const subsOf = aid => (H.data?.submissions || []).filter(x => x.assignment_id === aid).sort((x, y) => new Date(x.sent_at) - new Date(y.sent_at));
+function viewStudentSignIn() {
+  const err = SI.err ? `<div class="banner err" role="alert">${esc(SI.err)}</div>` : '';
+  if (SI.step === 'code') return `<section class="card signin"><span class="small" style="font-weight:800;text-transform:uppercase;letter-spacing:.04em">Student</span><h1>Sign in</h1><p class="sub">Type the choir code from your PIN card.</p>${err}
+    <form id="si-code-form" class="card" style="padding:0;border:0;box-shadow:none"><div class="field"><label for="si-code">Choir code</label><input class="input code" id="si-code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="e.g. CQ7-K2M" value="${esc(SI.code)}" style="text-transform:uppercase;letter-spacing:.14em"></div><button class="btn btn-primary" type="submit" ${S.busy ? 'disabled' : ''}>${S.busy ? 'Checking…' : 'Continue'}</button></form></section>`;
+  return `<section class="card signin"><span class="small" style="font-weight:800;text-transform:uppercase;letter-spacing:.04em">Student</span><h1>Sign in</h1><div class="row between"><p class="sub" style="margin:0">${esc(SI.choir.name)}</p><button class="btn btn-ghost" data-act="si-change">Not your choir?</button></div>${err}
+    <form id="si-pin-form" class="card" style="padding:0;border:0;box-shadow:none">
+      <div class="field"><label for="si-name">Your name</label><select class="select" id="si-name"><option value="">Choose your name</option>${SI.students.map(x => `<option value="${x.id}" ${x.id === SI.sid ? 'selected' : ''}>${esc(x.label)}</option>`).join('')}</select></div>
+      <div class="field"><label for="si-pin">Your PIN</label><input class="input" id="si-pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="4 digits" style="max-width:180px;letter-spacing:.5em;font-size:20px"></div>
+      <label style="display:flex;gap:8px;align-items:flex-start;font-size:14px;color:var(--text2);font-weight:600"><input type="checkbox" id="si-shared" ${SI.shared ? 'checked' : ''}> This is a shared device. Sign me out after I submit.</label>
+      <button class="btn btn-primary" type="submit" ${S.busy ? 'disabled' : ''}>${S.busy ? 'Checking…' : 'Sign in'}</button></form><p class="hint">Forgot your PIN? Ask your conductor for a new one.</p></section>`;
+}
+function viewStudentHome() {
+  const d = H.data;
+  if (!d) return H.loading ? '<p class="hint">Loading your assignments…</p>' : `${H.err ? `<div class="banner err" role="alert">${esc(H.err)}</div>` : ''}<button class="btn" data-act="s-reload">Try again</button>`;
+  const asgs = d.assignments.map(stuA).filter(a => a.piece);
+  const card = a => {
+    const ss = subsOf(a.id); const L = ss[ss.length - 1]; const past = new Date(a.due + 'T23:59:59') < new Date();
+    const pn = a.partId ? partName(a.piece, a.partId) : '';
+    const notes = ss.filter(x => x.conductor_remarks).slice(-1)[0];
+    return `<section class="card"><div class="row between" style="align-items:flex-start"><div><h2>${esc(a.name)}</h2><div class="small">${dueText(a.due)} · ${tempoHTML(a)}${pn ? ` · you sing <b>${esc(pn)}</b>` : ''}</div></div><span class="tag" style="${L ? (L.late ? 'background:var(--lemon);color:var(--warn)' : 'background:#CBEFE9;color:var(--ok)') : past ? 'background:var(--lemon);color:var(--warn)' : ''}">${L ? (L.late ? 'Sent late' : 'Submitted') : past ? 'Past due' : 'Not started'}</span></div>
+      ${!a.partId ? `<div class="banner warn">Your conductor hasn't chosen your part for this piece yet.</div>` : ''}
+      ${ss.length ? `<div class="list">${[...ss].reverse().map((x, i) => `<div class="item"><div class="grow"><div class="name" style="font-size:14px">Submission ${ss.length - i}</div><div class="small">${fmtWhen(x.sent_at)} · ${x.late ? 'Late' : 'On time'}${x.status === 'couldnt' ? " · couldn't check" : ''}</div></div>${x.reviewed ? '<span class="tag" style="background:#CBEFE9;color:var(--ok)">Reviewed</span>' : ''}</div>`).join('')}</div>` : ''}
+      ${notes ? `<div class="note-box"><b>Note from your conductor</b><br>${esc(notes.conductor_remarks)}</div>` : ''}
+      ${past && !L ? '<p class="hint">You can still send it. It will be marked late.</p>' : ''}
+      <div class="row">${a.partId ? `<button class="btn btn-primary" data-act="s-record" data-id="${a.id}">${L ? 'Record again' : 'Record now'}</button>${L ? `<button class="btn" data-act="s-edit" data-id="${a.id}">Edit Submission ${ss.length}</button>` : ''}` : ''}</div></section>`;
+  };
+  return `<div class="row between"><div><span class="small" style="font-weight:800;text-transform:uppercase;letter-spacing:.04em">${esc(d.choir.name)}</span><h1>My assignments</h1><p class="sub">Signed in as ${esc(d.student.name)} · ${esc(d.student.section)}</p></div><button class="btn" data-act="s-reload">↻ Reload</button></div>
+    ${H.err ? `<div class="banner err" role="alert">${esc(H.err)}</div>` : ''}
+    ${asgs.length ? asgs.map(card).join('') : `<section class="card" style="text-align:center"><h2>Nothing to sing yet</h2><p class="hint">Your conductor hasn't set any assignments for ${esc(d.choir.name)}. When they do, they'll show up here.</p></section>`}`;
+}
+// ---------- record screen ----------
+function newR(aid, editId) { return { aid, editId: editId || null, take: null, status: 'idle', run: null, mic: '', remarks: '', err: '' }; }
+const curA = () => stuA(H.data.assignments.find(x => x.id === R.aid));
+function viewRecord() {
+  const a = curA(); const piece = a.piece; const part = a.partId; const notes = phraseNotes(piece, part, a).filter(n => n.midi != null); const first = notes[0];
+  const ss = subsOf(a.id); const running = !!R.run; const t = R.take;
+  const statusText = { idle: 'Tap to record', starting: 'Listen: starting note', countin: 'Count-in…', recording: 'Recording: sing now', analyzing: 'Checking your take…', sending: 'Sending…' }[R.status] || 'Tap to record';
+  const cpb = Math.max(1, Math.round(clicksPerBar(piece, a.tempoUnit)));
+  let area;
+  if (t && !running && R.status === 'idle') {
+    area = t.result.status === 'silent' ? `<button class="rec-btn" data-act="r-start" aria-label="Record again">🎙</button><p style="font-weight:700;color:#8A2C46">We couldn't hear you</p><p class="small">Your take was silent or much shorter than the phrase. Check your microphone and record again.</p>`
+      : `<audio id="take-audio" controls src="${t.url}" style="width:100%"></audio><p style="font-weight:700">Take ready${t.demo ? ' (demo singer)' : ''}</p><p class="small">${t.result.status === 'couldnt' ? 'It was hard to hear the notes clearly. You can still submit, or record again somewhere quieter.' : 'Check your results below, then submit or record again.'}</p><button class="btn" data-act="r-start">🎙 Record again</button>`;
+  } else {
+    area = `<button class="rec-btn ${running ? 'live' : ''}" data-act="${running ? 'r-stop' : 'r-start'}" aria-label="${running ? 'Stop' : 'Record'}" ${['analyzing', 'sending'].includes(R.status) ? 'disabled' : ''}>${running ? '■' : '🎙'}</button><p style="font-weight:700" id="rec-status">${statusText}</p><div class="beats" id="beats" aria-hidden="true">${Array.from({ length: cpb }, () => '<i></i>').join('')}</div><p class="small">${first ? `You'll hear your starting note (${noteName(first)}), then one bar of clicks. Start singing on the next beat.` : ''}</p>`;
+  }
+  let results = '';
+  if (t && !running && t.result.status === 'checked') {
+    const fl = t.result.flags; const np = fl.filter(f => f.type === 'pitch').length, nr = fl.filter(f => f.type === 'rhythm').length;
+    results = `<section class="card"><div class="row between"><h2>Your results</h2><span class="tag" style="${fl.length ? 'background:var(--lemon);color:var(--warn)' : 'background:#CBEFE9;color:var(--ok)'}">${fl.length ? fl.length + ' spot' + (fl.length > 1 ? 's' : '') + ' to work on' : 'All clear'}</span></div><p class="small">Checked against your ${esc(partName(piece, part))} part. Only you can see this until you submit.</p>
+      <div class="stats3"><div class="stat"><span class="badge P">P</span> <b>${np}</b><div class="small">Pitch</div></div><div class="stat"><span class="badge R">R</span> <b>${nr}</b><div class="small">Rhythm</div></div></div>
+      ${fl.length ? `<div class="list">${fl.map(f => { const n = piece.parts[part][f.idx]; const L = f.type === 'pitch' ? 'P' : 'R'; const fr = friendlyFlag(f); return `<div class="item"><span class="badge ${L}">${L}</span><div class="grow"><div class="name" style="font-size:14px">Bar ${n.m}, beat ${Math.round((n.start % piece.beats) + 1)}${n.lyric ? ` · "${esc(n.lyric.replace(/-$/, ''))}"` : ''}</div><div class="small"><b>${fr.title}.</b> ${fr.text}</div></div><button class="btn" data-act="r-from" data-beat="${n.start}" aria-label="Play your take from bar ${n.m}">▶</button></div>`; }).join('')}</div><div class="note-box"><b>Tip</b><br>Tap ▶ to hear that spot. Try the flagged bars slowly, then record again, or submit now and your conductor will help.</div>`
+        : `<div class="banner ok"><b>Great singing!</b> Every note matched the written pitch and rhythm.</div>`}
+      <p class="hint">Words aren't checked online yet.</p></section>`;
+  } else if (t && !running && t.result.status === 'couldnt') results = `<section class="card"><h2>Your results</h2><div class="banner warn"><b>We couldn't check this take clearly.</b> ${esc(t.result.reason)} Try again somewhere quieter with headphones on, or submit it anyway and your conductor will listen.</div></section>`;
+  return `<div class="row"><button class="btn btn-ghost" data-act="s-home">‹ My assignments</button></div>
+    <div><h1>${R.editId ? `Edit Submission ${ss.length}` : `Submission ${ss.length + 1}`}</h1><p class="sub">${esc(a.name)} · ${tempoHTML(a)} · singing <b>${esc(partName(piece, part))}</b>${R.editId ? ' · your new take replaces this submission' : ''}</p></div>
+    ${R.mic ? `<div class="banner err" role="alert"><b>Microphone is blocked.</b> ${esc(R.mic)} <button class="btn btn-ghost" data-act="r-demo">Use the demo singer</button></div>` : ''}
+    ${R.err ? `<div class="banner err" role="alert">${esc(R.err)}</div>` : ''}
+    <section class="card"><div class="row between"><h2>Your part · ${esc(partName(piece, part))}</h2>${first ? `<span class="small">Starting note <b>${noteName(first)}</b></span>` : ''}</div><div class="staff-wrap">${staffSVG(piece, part, a, { showHead: running, flags: (!running && t && t.result.status === 'checked') ? t.result.flags : [] })}</div><p class="hint">The score scrolls past the blue line in time with the click.</p></section>
+    <section class="card rec-wrap">${area}<p class="small">🎧 Wear headphones so the click isn't recorded.</p>${!running && !R.mic && R.status === 'idle' ? `<button class="btn btn-ghost" data-act="r-demo">No microphone? Use the demo singer</button>` : ''}</section>
+    ${results}
+    <section class="card"><div class="field"><label for="r-rem">Remarks (optional)</label><textarea class="textarea" id="r-rem" placeholder="Anything your conductor should know">${esc(R.remarks)}</textarea></div></section>
+    <div class="row" style="justify-content:flex-end"><button class="btn" data-act="s-home">Cancel</button><button class="btn btn-primary" data-act="r-submit" ${running || R.status !== 'idle' ? 'disabled' : ''}>${R.status === 'sending' ? 'Sending…' : 'Submit'}</button></div>`;
+}
+function setRecStatus(text, beatOn) { const s = $('#rec-status'); if (s) s.textContent = text; const b = $('#beats'); if (b) [...b.children].forEach((el, i) => el.classList.toggle('on', i === beatOn)); }
+function abortRun() { const run = R?.run; if (!run) return; run.aborted = true; cancelAnimationFrame(run.raf); try { if (run.rec && run.rec.state !== 'inactive') run.rec.stop(); } catch (e) { } run.stream?.getTracks().forEach(t => t.stop()); R.run = null; }
+async function startRecording() {
+  const a = curA(), piece = a.piece, part = a.partId; R.err = ''; R.mic = '';
+  if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) { R.mic = "This browser can't record audio. Try Safari, Chrome, Edge or Firefox, or use the demo singer."; render(); return; }
+  const ctx = ac(); let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); }
+  catch (e) { R.mic = 'Allow microphone access for this site in your browser settings, then try again.'; render(); return; }
+  const chunks = []; const rec = new MediaRecorder(stream); rec.ondataavailable = ev => { if (ev.data.size) chunks.push(ev.data); };
+  const run = { rec, stream, raf: 0, aborted: false }; R.run = run; R.take = null; R.status = 'starting'; render();
+  rec.start(); const recT0 = ctx.currentTime;
+  const spb = 60 / a.tempo, beats = piece.beats, uq = TEMPO_UNITS[a.tempoUnit].q, cpb = Math.max(1, Math.round(beats / uq)), cspb = spb * uq;
+  const notes = phraseNotes(piece, part, a).filter(n => n.midi != null);
+  const t0 = ctx.currentTime + 0.25; tone(ctx, notes[0].midi, t0, 1.4, 0.22);
+  const c0 = t0 + 1.8, phraseStart = c0 + beats * spb, phraseBeats = (a.end - a.start + 1) * beats;
+  const nBars = a.end - a.start + 2; for (let i = 0; i < cpb * nBars; i++) click(ctx, c0 + i * cspb, i % cpb === 0);
+  const endT = phraseStart + phraseBeats * spb + 0.4; const lat = (ctx.outputLatency || 0) + (ctx.baseLatency || 0);
+  run.offset = phraseStart - recT0 + lat; const sb = (a.start - 1) * beats;
+  const loop = () => {
+    if (run.aborted) return; const t = ctx.currentTime;
+    if (t < c0) setRecStatus(`Listen: starting note ${noteName(notes[0])}`, -1);
+    else if (t < phraseStart) { const b = Math.floor((t - c0) / cspb); R.status = 'countin'; setRecStatus(`Count-in: ${b + 1}`, b); }
+    else { const beat = (t - phraseStart) / spb; R.status = 'recording'; setRecStatus('Recording: sing now', Math.floor(beat / uq) % cpb); headTo(sb + Math.min(beat, phraseBeats), a, piece, true); }
+    if (t >= endT) { finish(); return; }
+    run.raf = requestAnimationFrame(loop);
+  };
+  const finish = () => {
+    rec.onstop = async () => {
+      stream.getTracks().forEach(t => t.stop()); if (run.aborted) return;
+      R.run = null; R.status = 'analyzing'; render();
+      try { const blob = new Blob(chunks, { type: rec.mimeType || 'audio/webm' }); const buf = await ac().decodeAudioData(await blob.arrayBuffer()); R.take = { url: URL.createObjectURL(blob), blob, offset: run.offset, result: analyzeTake(buf, run.offset, a, part, 0.2), demo: false }; }
+      catch (e) { R.take = { url: null, offset: 0, result: { status: 'silent' }, demo: false }; }
+      R.status = 'idle'; render();
+    };
+    rec.stop();
+  };
+  run.raf = requestAnimationFrame(loop);
+}
+async function demoSing() {
+  const a = curA(); R.err = ''; R.mic = ''; R.status = 'analyzing'; R.take = null; render();
+  const seed = Math.floor(Math.random() * 1e6); const buf = await synthTake(a, a.partId, seed, false);
+  const blob = wavBlob(buf); R.take = { url: URL.createObjectURL(blob), blob, offset: 0.5, result: analyzeTake(buf, 0.5, a, a.partId, 0.15), demo: true };
+  R.status = 'idle'; render();
+}
+const extFor = type => /mp4|m4a|aac/.test(type) ? 'm4a' : /ogg/.test(type) ? 'ogg' : /wav/.test(type) ? 'wav' : 'webm';
+async function submitTake() {
+  const a = curA(); R.remarks = $('#r-rem')?.value || R.remarks;
+  if (!R.take || !R.take.blob) { R.err = 'Record the phrase before you submit.'; render(); return; }
+  if (R.take.result.status === 'silent') { R.err = "We couldn't hear that take. Record again before you submit."; render(); return; }
+  R.status = 'sending'; R.err = ''; render();
+  try {
+    const slot = await rpc('student_begin_upload', { p_token: stu.token, p_assignment: a.id, p_ext: extFor(R.take.blob.type), p_edit: R.editId });
+    if (slot.error) throw new ApiError(slot.error === 'signed_out' ? 'You were signed out. Sign in again; your take is lost, sorry.' : slot.error === 'not_latest' ? 'Only your latest submission can be edited.' : "Couldn't start the upload.", 0, slot.error);
+    const res = await fetch(SUPABASE_URL + '/storage/v1/object/recordings/' + slot.path.split('/').map(encodeURIComponent).join('/'), { method: 'POST', headers: { apikey: SUPABASE_KEY, 'Content-Type': R.take.blob.type || 'application/octet-stream', 'x-upsert': 'false' }, body: R.take.blob });
+    if (!res.ok) { const tx = await res.text(); throw new ApiError('The recording could not be uploaded (' + res.status + '). ' + tx.slice(0, 160), res.status, 'upload'); }
+    const r = R.take.result; const out = await rpc('student_submit', { p_token: stu.token, p_path: slot.path, p_part: a.partId, p_status: r.status === 'couldnt' ? 'couldnt' : 'checked', p_reason: r.reason || '', p_flags: r.flags || [], p_offset: R.take.offset, p_remarks: R.remarks.trim() });
+    if (out.error) throw new ApiError("The recording arrived but couldn't be saved (" + out.error + '). Try submitting again.', 0, out.error);
+    const msg = `Submission ${out.number} sent. ${out.late ? "It's marked late, and your" : 'Your'} conductor can review it now.`;
+    R = null;
+    if (stu.shared) { await rpc('student_signout', { p_token: stu.token }).catch(() => { }); saveStu(null); H.data = null; SI.step = 'code'; SI.code = ''; render(); toast(msg + " You've been signed out (shared device)."); return; }
+    await loadStudentHome(); toast(msg);
+  } catch (e) { if (R) { R.status = 'idle'; R.err = friendly(e); } render(); }
+}
+// ===================== conductor: PINs =====================
+const NEWPIN = {};   // student id -> PIN shown once on this screen
+let CARDS = null;    // printable PIN cards made just now
+async function makePin(id) { const pin = await db('rpc/set_student_pin', { method: 'POST', body: JSON.stringify({ p_student: id }) }); NEWPIN[id] = pin; return pin; }
+function pinCardsHTML(ch) {
+  if (!CARDS || CARDS.choir !== ch.id) return '';
+  return `<section class="card" id="print-cards"><div class="row between no-print"><div><h2>PIN cards</h2><p class="sub">Shown only now. Print them or write them down, then hand each card to its student privately.</p></div><div class="row"><button class="btn btn-primary" data-act="print-cards">Print</button><button class="btn" data-act="close-cards">Done</button></div></div>
+    <div class="pin-cards">${CARDS.list.map(c => `<div class="pin-card"><div class="small">Choral Checker · ${esc(ch.name)}</div><div class="nm">${esc(c.name)}</div><div class="small">${esc(c.section)}</div><dl><div><dt>Choir code</dt><dd>${esc(ch.code)}</dd></div><div><dt>Your PIN</dt><dd>${esc(c.pin)}</dd></div></dl><div class="small">Open the app, tap Student, type the choir code, pick your name and type your PIN. Keep your PIN secret.</div></div>`).join('')}</div></section>`;
+}
+
 // ---- views ----
 function render() {
   const who = $('#who');
-  if (!session) { who.innerHTML = ''; $('#app').innerHTML = viewSignIn(); return; }
+  if (stu) { who.innerHTML = `<span><b>${esc(stu.student.name)}</b> · ${esc(stu.choir.name)}</span><button class="btn btn-ghost" data-act="s-signout">Sign out</button>`; $('#app').innerHTML = R && H.data ? viewRecord() : viewStudentHome(); return; }
+  if (!session) { who.innerHTML = ''; $('#app').innerHTML = `<div class="mode" role="group" aria-label="I am"><button data-act="mode" data-m="student" aria-pressed="${mode === 'student'}">I'm a student</button><button data-act="mode" data-m="conductor" aria-pressed="${mode === 'conductor'}">I'm the conductor</button></div>` + (mode === 'student' ? viewStudentSignIn() : viewSignIn()); return; }
   who.innerHTML = `<span>Signed in as <b>${esc(session.user?.email || '')}</b></span><button class="btn btn-ghost" data-act="signout">Sign out</button>`;
   $('#app').innerHTML = S.view === 'create' && S.C ? viewCreate() : viewHome();
 }
@@ -529,10 +848,11 @@ function viewHome() {
       <div class="row">${canEdit ? `<button class="btn" data-act="edit-choir">Edit choir</button>` : ''}${ch.role === 'owner' ? `<button class="btn btn-ghost btn-danger" data-act="del-choir">Delete choir</button>` : ''}</div></div>
     <div class="row"><span class="small">Choir code</span><span class="code">${esc(ch.code)}</span><span class="small">· Sections: ${ch.sections.map(esc).join(', ')}</span></div></section>`;
   const add = canEdit ? `<form id="add-student" class="row" style="align-items:flex-end"><div class="field grow" style="min-width:180px"><label for="st-name">Add a student</label><input class="input" id="st-name" placeholder="Full name" autocomplete="off" required></div><div class="field" style="min-width:150px"><label for="st-sec">Section</label><select class="select" id="st-sec">${ch.sections.map(s => `<option>${esc(s)}</option>`).join('')}</select></div><button class="btn btn-primary" type="submit" ${S.busy ? 'disabled' : ''}>Add</button></form>` : '';
-  const bySec = ch.sections.map(sec => { const ms = members.filter(m => m.section === sec); return ms.length ? `<div class="sec">${esc(sec)} · ${ms.length}</div>` + ms.map(m => `<div class="item"><span class="av">${esc(initials(m.name))}</span><div class="grow"><div class="name">${esc(m.name)}</div></div>${canEdit ? `<label class="sr" for="sec-${m.id}">Section for ${esc(m.name)}</label><select class="select" id="sec-${m.id}" style="width:auto;min-height:36px" data-change="student-sec" data-id="${m.id}">${ch.sections.map(s => `<option ${s === m.section ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select><button class="btn btn-ghost btn-danger" data-act="del-student" data-id="${m.id}" aria-label="Remove ${esc(m.name)}">Remove</button>` : ''}</div>`).join('') : ''; }).join('');
+  const bySec = ch.sections.map(sec => { const ms = members.filter(m => m.section === sec); return ms.length ? `<div class="sec">${esc(sec)} · ${ms.length}</div>` + ms.map(m => `<div class="item"><span class="av">${esc(initials(m.name))}</span><div class="grow"><div class="name">${esc(m.name)}</div><div class="small">${NEWPIN[m.id] ? `<span class="pin-new">New PIN <b>${esc(NEWPIN[m.id])}</b> · shown once</span>` : m.lock_until && new Date(m.lock_until) > new Date() ? '<b style="color:#8A2C46">Locked after 5 wrong PINs</b>' : m.has_pin ? 'PIN set' : 'No PIN yet'}</div></div>${canEdit ? `${m.lock_until && new Date(m.lock_until) > new Date() ? `<button class="btn btn-ghost" data-act="unlock" data-id="${m.id}">Unlock</button>` : ''}<button class="btn btn-ghost" data-act="pin" data-id="${m.id}">${m.has_pin ? 'Reset PIN' : 'Set PIN'}</button><label class="sr" for="sec-${m.id}">Section for ${esc(m.name)}</label><select class="select" id="sec-${m.id}" style="width:auto;min-height:36px" data-change="student-sec" data-id="${m.id}">${ch.sections.map(s => `<option ${s === m.section ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select><button class="btn btn-ghost btn-danger" data-act="del-student" data-id="${m.id}" aria-label="Remove ${esc(m.name)}">Remove</button>` : ''}</div>`).join('') : ''; }).join('');
   const others = members.filter(m => !ch.sections.includes(m.section));
-  const roster = `<section class="card"><h2>Class list</h2>${add}${members.length ? `<div class="list">${bySec}${others.length ? `<div class="sec">Other</div>` + others.map(m => `<div class="item"><span class="av">${esc(initials(m.name))}</span><div class="grow"><div class="name">${esc(m.name)}</div><div class="small">${esc(m.section)}</div></div></div>`).join('') : ''}</div>` : `<p class="hint">No students yet.</p>`}</section>`;
-  return head + err + form + tabs + choirCard + asgCard(ch) + roster + testSteps();
+  const noPin = members.filter(m => !m.has_pin).length;
+  const roster = `<section class="card"><div class="row between"><h2>Class list</h2>${canEdit && members.length ? `<button class="btn" data-act="cards">${noPin ? `Make PIN cards (${noPin} without a PIN)` : 'Make new PIN cards for everyone'}</button>` : ''}</div>${add}${members.length ? `<div class="list">${bySec}${others.length ? `<div class="sec">Other</div>` + others.map(m => `<div class="item"><span class="av">${esc(initials(m.name))}</span><div class="grow"><div class="name">${esc(m.name)}</div><div class="small">${esc(m.section)}</div></div></div>`).join('') : ''}</div>` : `<p class="hint">No students yet.</p>`}</section>`;
+  return head + err + form + tabs + choirCard + pinCardsHTML(ch) + asgCard(ch) + roster + testSteps();
 }
 function viewChoirForm() {
   const f = S.form;
@@ -550,6 +870,28 @@ function testSteps() {
 async function run(fn, ok) { if (S.busy) return; S.busy = true; render(); try { await fn(); if (ok) toast(ok); } catch (e) { S.err = friendly(e); if (S.form) S.form.err = S.err; } S.busy = false; render(); }
 document.addEventListener('submit', async e => {
   e.preventDefault();
+  if (e.target.id === 'si-code-form') {
+    SI.code = $('#si-code').value.trim(); SI.err = ''; if (!SI.code) { SI.err = 'Type the choir code from your PIN card.'; render(); return; }
+    S.busy = true; render();
+    try { const d = await rpc('student_choir', { p_code: SI.code }); if (!d) SI.err = "We don't recognise that choir code. Check your PIN card, or ask your conductor."; else Object.assign(SI, { step: 'pin', choir: d.choir, students: d.students, sid: '' }); }
+    catch (err) { SI.err = friendly(err); }
+    S.busy = false; render(); return;
+  }
+  if (e.target.id === 'si-pin-form') {
+    SI.sid = $('#si-name').value; const pin = $('#si-pin').value; SI.shared = $('#si-shared').checked; SI.err = '';
+    if (!SI.sid) { SI.err = 'Choose your name.'; render(); return; }
+    if (!/^\d{4}$/.test(pin)) { SI.err = 'Type your 4-digit PIN.'; render(); return; }
+    S.busy = true; render();
+    try {
+      const d = await rpc('student_signin', { p_code: SI.code, p_student: SI.sid, p_pin: pin, p_shared: SI.shared });
+      if (d.error === 'wrong') SI.err = `That PIN doesn't match. ${d.left} ${d.left === 1 ? 'try' : 'tries'} left.`;
+      else if (d.error === 'locked') SI.err = `Too many wrong PINs. Try again in ${d.minutes} minutes, or ask your conductor to unlock your name.`;
+      else if (d.error === 'no_pin') SI.err = "Your conductor hasn't given you a PIN yet. Ask them for your PIN card.";
+      else if (d.error) SI.err = 'Something went wrong. Check the choir code and try again.';
+      else { saveStu({ token: d.token, student: d.student, choir: d.choir, shared: SI.shared }); S.busy = false; render(); loadStudentHome(); toast('Signed in as ' + d.student.name); return; }
+    } catch (err) { SI.err = friendly(err); }
+    S.busy = false; render(); return;
+  }
   if (e.target.id === 'signin-form') {
     const f = S.signin; f.email = $('#email').value.trim(); const pw = $('#password')?.value || ''; f.err = ''; f.msg = ''; S.busy = true; render();
     try {
@@ -585,6 +927,23 @@ document.addEventListener('click', async e => {
   if (a === 'forgot') { S.signin.mode = 'reset'; S.signin.err = ''; S.signin.msg = ''; render(); }
   if (a === 'back-signin') { S.signin.mode = 'in'; S.signin.err = ''; S.signin.msg = ''; render(); }
   if (a === 'reload') loadAll();
+  if (a === 'mode') { setMode(el.dataset.m); SI.err = ''; render(); }
+  if (a === 'si-change') { Object.assign(SI, { step: 'code', choir: null, students: [], sid: '', err: '' }); render(); }
+  if (a === 's-signout') { abortRun(); await rpc('student_signout', { p_token: stu.token }).catch(() => { }); saveStu(null); H.data = null; R = null; Object.assign(SI, { step: 'code', err: '' }); render(); toast('Signed out'); }
+  if (a === 's-reload') loadStudentHome();
+  if (a === 's-record') { R = newR(el.dataset.id); render(); window.scrollTo(0, 0); }
+  if (a === 's-edit') { const ss = subsOf(el.dataset.id); R = newR(el.dataset.id, ss[ss.length - 1].id); render(); window.scrollTo(0, 0); }
+  if (a === 's-home') { abortRun(); R = null; render(); window.scrollTo(0, 0); }
+  if (a === 'r-start') { R.remarks = $('#r-rem')?.value ?? R.remarks; startRecording(); }
+  if (a === 'r-stop') { abortRun(); R.status = 'idle'; render(); toast('Recording stopped. Nothing was saved.'); }
+  if (a === 'r-demo') { R.remarks = $('#r-rem')?.value ?? R.remarks; demoSing(); }
+  if (a === 'r-from') { const au = $('#take-audio'); const x = curA(); if (au) { au.currentTime = Math.max(0, R.take.offset + (Number(el.dataset.beat) - (x.start - 1) * x.piece.beats) * 60 / x.tempo - 0.15); au.play(); } }
+  if (a === 'r-submit') submitTake();
+  if (a === 'pin') { const st = S.students.find(x => x.id === el.dataset.id); if (st.has_pin && !confirm(`Make a new PIN for ${st.name}? Their old PIN stops working and they're signed out on their devices.`)) return; await run(async () => { await makePin(st.id); await loadAll(); }, `New PIN for ${st.name}`); }
+  if (a === 'unlock') { const st = S.students.find(x => x.id === el.dataset.id); await run(async () => { await db('rpc/unlock_student', { method: 'POST', body: JSON.stringify({ p_student: st.id }) }); await loadAll(); }, `${st.name} can sign in again`); }
+  if (a === 'cards') { const ch = choirOf(S.sel); const ms = membersOf(ch.id); const targets = ms.some(m => !m.has_pin) ? ms.filter(m => !m.has_pin) : ms; if (!confirm(ms.some(m => !m.has_pin) ? `Make PINs for ${targets.length} student${targets.length === 1 ? '' : 's'} without one?` : `Make new PINs for all ${targets.length} students? Their old PINs stop working.`)) return; await run(async () => { const list = []; for (const m of targets) list.push({ name: m.name, section: m.section, pin: await makePin(m.id) }); CARDS = { choir: ch.id, list }; await loadAll(); }, 'PIN cards ready'); }
+  if (a === 'print-cards') window.print();
+  if (a === 'close-cards') { CARDS = null; render(); }
   if (a === 'new-a') { S.C = newC(S.sel); S.view = 'create'; S.err = ''; S.prevPart = null; render(); window.scrollTo(0, 0); }
   if (a === 'edit-a') { const x = S.assignments.find(y => y.id === el.dataset.id); S.C = newC(x.choirId, x); S.view = 'create'; S.err = ''; render(); window.scrollTo(0, 0); }
   if (a === 'del-a') { const x = S.assignments.find(y => y.id === el.dataset.id); if (!confirm(`Delete "${x.name}"? Its submissions and recordings are deleted too. This can't be undone.`)) return; await run(async () => { await db('assignments?id=eq.' + x.id, { method: 'DELETE' }); await db('pieces?id=eq.' + x.pieceId, { method: 'DELETE' }).catch(() => { }); S.selA = null; await loadAll(); }, 'Assignment deleted'); }
@@ -626,7 +985,7 @@ document.addEventListener('change', async e => {
   if (e.target.dataset.change === 'student-sec') { const id = e.target.dataset.id, section = e.target.value; await run(async () => { await db('students?id=eq.' + id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ section }) }); await loadAll(); }, 'Section saved'); }
 });
 render();
-if (session) loadAll();
+if (stu) loadStudentHome(); else if (session) loadAll();
 </script>
 </body>
 </html>
