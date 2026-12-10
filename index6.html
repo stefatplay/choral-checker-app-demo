@@ -53,6 +53,34 @@ label{font-size:12px;font-weight:700;color:var(--text3);display:block;margin-bot
 .signin{max-width:420px;margin:24px auto 0;width:100%}
 .steps{margin:0;padding-left:20px;font-size:14px;color:var(--text2);line-height:1.6}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+.staff-wrap{overflow-x:auto;border-radius:14px;background:#FCFDFF;border:1.5px solid var(--line)}
+.staff{display:block}.staff .sl{stroke:#98A2B3;stroke-width:1}.staff .bl{stroke:#475467;stroke-width:1.5}
+.staff text{font-family:'Plus Jakarta Sans','DM Sans',system-ui,sans-serif}
+.tempo{display:inline-flex;align-items:baseline;gap:3px;white-space:nowrap}.tempo .note-ic,.seg-note .note-ic{flex:none;height:1.3em;width:auto;position:relative;top:.22em}
+.seg-note{display:inline-flex;gap:4px;padding:4px;border-radius:14px;background:var(--tint);border:1.5px solid var(--line)}
+.seg-note button{width:44px;height:44px;border-radius:10px;border:1.5px solid transparent;background:transparent;color:var(--text);cursor:pointer;display:grid;place-items:center}
+.seg-note button .note-ic{height:26px;top:0}
+.seg-note button[aria-pressed="true"]{background:var(--cta);border-color:var(--cta)}
+.seg-note button:focus-visible{outline:2px solid var(--cta-d);outline-offset:1px}
+.tempo-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.tempo-row .input{width:110px}
+.asg-list{display:flex;flex-direction:column;gap:8px}
+.asg-row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:#fff;cursor:pointer;color:var(--text)}
+.asg-row:hover{background:var(--tint)}
+.asg-row[aria-current="true"]{background:var(--ice);border-color:var(--cta);box-shadow:inset 4px 0 0 var(--cta-d)}
+.kv{display:flex;flex-direction:column}
+.kv-row{display:grid;grid-template-columns:140px minmax(0,1fr);gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+.kv-row:last-child{border-bottom:0}.kv-row > span:first-child{color:var(--text3);font-weight:700}
+@media (max-width:640px){.kv-row{grid-template-columns:110px minmax(0,1fr)}}
+.part-row{display:grid;grid-template-columns:minmax(120px,1fr) auto minmax(160px,220px);gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.part-row:last-child{border-bottom:0}
+@media (max-width:640px){.part-row{grid-template-columns:1fr auto}.part-row .select{grid-column:1 / -1}}
+.tag.app{background:var(--lemon);color:var(--warn)}.tag.memory{background:var(--ice)}.tag.you{background:#CBEFE9;color:var(--ok)}
+.file-row{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--line);border-radius:14px}
+.err-text{color:#8A2C46;font-size:13px;font-weight:600;margin:4px 0 0}
+.input[aria-invalid="true"],.select[aria-invalid="true"]{border-color:var(--rasp);background:var(--err-s)}
+.mini{font-size:12px}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--text);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
 #toast.show{opacity:1}
 </style>
@@ -63,6 +91,212 @@ label{font-size:12px;font-weight:700;color:var(--text3);display:block;margin-bot
 <div id="toast" role="status"></div>
 <script>
 'use strict';
+/* ===== shared music code from the Choral Checker App ===== */
+const uid = () => Math.random().toString(36).slice(2, 10);
+const SECTIONS = ['Soprano', 'Alto', 'Tenor', 'Bass'];
+const STEP_SEMI = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+const STEP_IDX = { C: 0, D: 1, E: 2, F: 3, G: 4, A: 5, B: 6 };
+const SHARP_NAMES = [['C', 0], ['C', 1], ['D', 0], ['D', 1], ['E', 0], ['F', 0], ['F', 1], ['G', 0], ['G', 1], ['A', 0], ['A', 1], ['B', 0]];
+const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+function midiToNote(midi) { const [step, alter] = SHARP_NAMES[midi % 12]; return { step, alter, oct: Math.floor(midi / 12) - 1 }; }
+function noteName(n) { return n.step + (n.alter === 1 ? '♯' : n.alter === -1 ? '♭' : '') + n.oct; }
+function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function dayISO(offset) { const d = new Date(); d.setDate(d.getDate() + offset); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function dueEnd(due) { const [y, m, d] = due.split('-').map(Number); return new Date(y, m - 1, d, 23, 59, 59, 999); }
+function fmtDay(due) { const [y, m, d] = due.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }); }
+function fmtWhen(iso) { const d = new Date(iso); return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ' · ' + d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }); }
+function daysFromToday(due) { const t = new Date(); t.setHours(0, 0, 0, 0); const [y, m, d] = due.split('-').map(Number); return Math.round((new Date(y, m - 1, d) - t) / 86400000); }
+
+/* ---------- tempo: note value + number ---------- */
+const TEMPO_UNITS = { e: { q: 0.5, name: 'Eighth note', sym: '♪' }, q: { q: 1, name: 'Quarter note', sym: '♩' }, dq: { q: 1.5, name: 'Dotted quarter note', sym: '♩.' }, h: { q: 2, name: 'Half note', sym: '' }, dh: { q: 3, name: 'Dotted half note', sym: '' } };
+const tUnit = a => TEMPO_UNITS[a.tempoUnit] ? a.tempoUnit : 'q';
+const tNum = a => a.tempoNum != null ? a.tempoNum : a.tempo;
+function noteSVG(u) {
+  const filled = u === 'e' || u === 'q' || u === 'dq', dot = u === 'dq' || u === 'dh';
+  return `<svg class="note-ic" width="${dot ? 15 : 11}" height="18" viewBox="0 0 ${dot ? 15 : 11} 18" aria-hidden="true"><ellipse cx="4.6" cy="14.2" rx="3.9" ry="2.9" transform="rotate(-22 4.6 14.2)" fill="${filled ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="${filled ? 0 : 1.4}"/><line x1="8.1" y1="13.4" x2="8.1" y2="1.2" stroke="currentColor" stroke-width="1.3"/>${u === 'e' ? '<path d="M8.1 1.2c.3 2.6 3.4 3.4 2.4 7.4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>' : ''}${dot ? '<circle cx="12.6" cy="14" r="1.3" fill="currentColor"/>' : ''}</svg>`;
+}
+function tempoHTML(a, u0, n0) { const u = u0 || tUnit(a), n = n0 != null ? n0 : tNum(a); return `<span class="tempo" role="img" aria-label="${TEMPO_UNITS[u].name} equals ${n}">${noteSVG(u)}<span aria-hidden="true">=&nbsp;${n}</span></span>`; }
+function noteGlyphs(html) { return String(html).replace(/♩\./g, '\u0000DQ\u0000').replace(/♩/g, '\u0000Q\u0000').replace(/♪/g, '\u0000E\u0000').replace(/\u0000(DQ|Q|E)\u0000/g, (_, k) => `<span class="tempo-glyph">${noteSVG(k === 'DQ' ? 'dq' : k === 'Q' ? 'q' : 'e')}</span>`); }
+function tempoPlain(a, u0, n0) { const u = u0 || tUnit(a), n = n0 != null ? n0 : tNum(a); const U = TEMPO_UNITS[u]; return U.sym ? `${U.sym} = ${n}` : `${U.name.toLowerCase()} = ${n}`; }
+function timeSig(piece) { return piece.time || { num: piece.beats, den: 4 }; }
+function defaultUnit(piece) { const t = timeSig(piece); if (t.den === 8 && t.num % 3 === 0) return 'dq'; if (t.den === 2) return 'h'; if (t.den === 8) return 'e'; return 'q'; }
+function clicksPerBar(piece, u) { return piece.beats / TEMPO_UNITS[u].q; }
+function dueText(due) { const n = daysFromToday(due); if (n > 1) return `Due ${fmtDay(due)} · in ${n} days`; if (n === 1) return `Due tomorrow`; if (n === 0) return `Due today`; return `Was due ${fmtDay(due)}`; }
+function ago(iso) { const s = (Date.now() - new Date(iso)) / 1000; if (s < 60) return 'just now'; if (s < 3600) return Math.round(s / 60) + ' min ago'; if (s < 86400) return Math.round(s / 3600) + ' h ago'; const d = Math.round(s / 86400); return d === 1 ? 'yesterday' : d + ' days ago'; }
+function fmtSec(s) { s = Math.max(0, s || 0); return Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0'); }
+function initials(name) { return (name || '?').trim().split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase(); }
+function buildSamplePiece() {
+  const lyr = ['Light', 'on', 'the', 'wa-', 'ter,', 'wind', 'in', 'the', 'trees,', 'we', 'lift', 'our', 'voi-', 'ces', 'gen-', 'tle', 'as', 'these.'];
+  const durs = [1, 1, 1, 1, 2, 1, 1, 1, 3, 1, 1, 1, 1, 2, 1, 1, 1, 3];
+  const P = {
+    Soprano: [64, 65, 67, 69, 67, 64, 65, 64, 62, 64, 65, 67, 72, 71, 69, 67, 62, 60],
+    Alto: [60, 62, 64, 65, 64, 60, 60, 60, 59, 60, 62, 64, 64, 67, 65, 64, 59, 60],
+    Tenor: [55, 57, 60, 60, 60, 55, 57, 55, 55, 55, 57, 60, 60, 62, 60, 60, 55, 55],
+    Bass: [48, 50, 48, 53, 48, 48, 50, 43, 43, 48, 50, 52, 45, 43, 53, 48, 43, 48]
+  };
+  const parts = {};
+  for (const sec of SECTIONS) {
+    const arr = []; let beat = 0; let k = 0;
+    const push = (i) => { const n = midiToNote(P[sec][i]); arr.push({ m: Math.floor(beat / 4) + 1, start: beat, dur: durs[i], midi: P[sec][i], step: n.step, alter: n.alter, oct: n.oct, lyric: lyr[i] }); beat += durs[i]; };
+    for (; k < 9; k++) push(k);
+    arr.push({ m: 4, start: beat, dur: 4, midi: null, lyric: '' }); beat += 4;
+    for (; k < 18; k++) push(k);
+    arr.push({ m: 8, start: beat, dur: 4, midi: null, lyric: '' }); beat += 4;
+    parts[sec] = arr;
+  }
+  return { id: 'sample', fileName: 'light-on-the-water.musicxml', title: 'Light on the Water (sample)', beats: 4, measures: 8, parts, partList: SECTIONS.map(sec => partInfo(sec, sec, parts[sec], sec === 'Bass' ? 'bass' : sec === 'Tenor' ? 'tenor' : 'treble', true)) };
+}
+function partInfo(id, name, notes, clef, singing) {
+  const sung = notes.filter(n => n.midi != null).map(n => n.midi);
+  const low = sung.length ? Math.min(...sung) : null, high = sung.length ? Math.max(...sung) : null;
+  return { id, name, clef: clef || guessClef(low, high), low, high, singing };
+}
+function guessClef(low, high) { if (high != null && high <= 64 && low < 50) return 'bass'; if (high != null && high <= 70 && low < 57) return 'tenor'; return 'treble'; }
+function rangeText(p) { return p.low == null ? '' : noteName(midiToNote(p.low)) + '–' + noteName(midiToNote(p.high)); }
+function clefText(c) { return c === 'bass' ? 'bass clef' : c === 'tenor' ? 'tenor (treble 8vb)' : 'treble clef'; }
+const INSTRUMENT_RE = /piano|organ|keyboard|harp|guitar|violin|viola|cello|contrabass|double bass|flute|clarinet|oboe|bassoon|horn|trumpet|trombone|tuba|sax|percussion|drum|timpani|accomp|synth|strings/i;
+function parseMusicXML(text, fileName) {
+  const fail = (title, msg) => ({ error: { title, msg } });
+  let doc;
+  try { doc = new DOMParser().parseFromString(text, 'application/xml'); } catch (e) { return fail(`${fileName} can't be read`, 'The file isn\'t valid MusicXML. Export the piece again from your notation app.'); }
+  if (doc.getElementsByTagName('parsererror').length) return fail(`${fileName} can't be read`, 'The file isn\'t valid MusicXML. Export the piece again from your notation app.');
+  const root = doc.documentElement;
+  if (root.nodeName === 'score-timewise') return fail(`${fileName} can't be used`, 'This is "timewise" MusicXML. Export it as standard (partwise) MusicXML instead.');
+  if (root.nodeName !== 'score-partwise') return fail(`${fileName} can't be used`, 'This isn\'t a MusicXML score. Export the piece as MusicXML from your notation app.');
+  const names = {};
+  root.querySelectorAll('part-list > score-part').forEach(sp => { names[sp.getAttribute('id')] = (sp.querySelector('part-name')?.textContent || sp.querySelector('part-abbreviation')?.textContent || '').trim(); });
+  const partList = [], parts = {}; let anyLyrics = false; let measures = 0; let beatsPer = 4; let timeSigFirst = null;
+  root.querySelectorAll(':scope > part').forEach((partEl, pi) => {
+    const pid = partEl.getAttribute('id') || ('P' + (pi + 1)); const pname = names[pid] || `Part ${pi + 1}`;
+    const voices = {}; let divisions = 1, mStart = 0, mNum = 0, beats = 4, clef = null, percussion = false;
+    partEl.querySelectorAll(':scope > measure').forEach(meas => {
+      mNum++;
+      const dv = meas.querySelector('attributes > divisions'); if (dv) divisions = Number(dv.textContent) || 1;
+      const bt = meas.querySelector('attributes > time > beats'); const btt = meas.querySelector('attributes > time > beat-type');
+      if (bt) { beats = (Number(bt.textContent) || 4) * 4 / (Number(btt?.textContent) || 4); if (!timeSigFirst) timeSigFirst = { num: Number(bt.textContent) || 4, den: Number(btt?.textContent) || 4 }; }
+      const cl = meas.querySelector('attributes > clef');
+      if (cl && !clef) { const sign = cl.querySelector('sign')?.textContent; const oc = Number(cl.querySelector('clef-octave-change')?.textContent || 0); if (sign === 'percussion' || sign === 'TAB') percussion = true; clef = sign === 'F' ? 'bass' : (sign === 'G' && oc === -1) ? 'tenor' : sign === 'G' ? 'treble' : null; }
+      const pos = {};
+      for (const el of meas.children) {
+        if (el.nodeName !== 'note' || el.querySelector('grace')) continue;
+        const voice = el.querySelector('voice')?.textContent || '1';
+        const list = voices[voice] || (voices[voice] = []);
+        const dur = (Number(el.querySelector('duration')?.textContent) || 0) / divisions;
+        const pitchOf = () => { const step = el.querySelector('pitch > step')?.textContent?.trim() || 'C'; const alter = Math.round(Number(el.querySelector('pitch > alter')?.textContent || 0)); const oct = Number(el.querySelector('pitch > octave')?.textContent || 4); return { midi: 12 * (oct + 1) + (STEP_SEMI[step] ?? 0) + alter, step, alter, oct }; };
+        if (el.querySelector('chord')) { const last = list[list.length - 1]; if (last && !el.querySelector('rest')) last.pitches.push(pitchOf()); continue; }
+        const g = { m: mNum, start: mStart + (pos[voice] || 0), dur, pitches: [], lyric: '' };
+        if (!el.querySelector('rest')) g.pitches.push(pitchOf());
+        const lyrEl = el.querySelector('lyric');
+        if (lyrEl) { let ly = lyrEl.querySelector('text')?.textContent || ''; const syl = lyrEl.querySelector('syllabic')?.textContent; if (ly && (syl === 'begin' || syl === 'middle')) ly += '-'; g.lyric = ly; }
+        list.push(g); pos[voice] = (pos[voice] || 0) + dur;
+      }
+      mStart += beats;
+    });
+    beatsPer = beats; measures = Math.max(measures, mNum);
+    const instrument = percussion || INSTRUMENT_RE.test(pname);
+    const hi = ps => ps.reduce((a, b) => b.midi > a.midi ? b : a), lo = ps => ps.reduce((a, b) => b.midi < a.midi ? b : a);
+    const toNotes = (groups, pick) => groups.map(g => g.pitches.length ? (q => ({ m: g.m, start: g.start, dur: g.dur, midi: q.midi, step: q.step, alter: q.alter, oct: q.oct, lyric: g.lyric }))(pick(g.pitches)) : { m: g.m, start: g.start, dur: g.dur, midi: null, lyric: '' });
+    const add = (id, name, notes, divisi) => { const lyr = notes.some(n => n.lyric); if (lyr && !instrument) anyLyrics = true; const info = partInfo(id, name, notes, clef, !instrument && lyr); info.from = pname; if (divisi) info.divisi = true; if (instrument) info.reason = 'accompaniment'; else if (!lyr) info.reason = 'no lyrics'; partList.push(info); parts[id] = notes; };
+    const vk = Object.keys(voices).sort();
+    if (vk.length >= 2) {
+      const lyrSrc = voices[vk[0]];
+      vk.forEach((v, k) => { let groups = voices[v]; if (k > 0) groups = groups.map(g => ({ ...g, lyric: g.lyric || (lyrSrc.find(x => x.start === g.start)?.lyric || '') })); add(`${pid}v${v}`, `${pname} (${k === 0 ? 'upper' : k === 1 ? 'lower' : 'voice ' + (k + 1)})`, toNotes(groups, hi), true); });
+    } else {
+      const groups = voices[vk[0]] || [];
+      if (!instrument && groups.some(g => g.pitches.length > 1)) { add(pid + 'u', `${pname} (upper)`, toNotes(groups, hi), true); add(pid + 'l', `${pname} (lower)`, toNotes(groups, lo), true); }
+      else add(pid, pname, toNotes(groups, hi));
+    }
+  });
+  if (!anyLyrics) return fail(partList.some(p => !p.reason || p.reason === 'no lyrics') ? `${fileName} has no lyrics` : 'No singing parts found', partList.some(p => !p.reason || p.reason === 'no lyrics') ? 'Add the lyrics to the vocal parts in your notation app, then export the MusicXML again.' : 'Every part in this file looks like an instrument. Export the vocal parts with lyrics, then upload again.');
+  const title = root.querySelector('work > work-title')?.textContent || root.querySelector('movement-title')?.textContent || fileName.replace(/\.[^.]+$/, '');
+  return { piece: { id: uid(), fileName, title, beats: beatsPer, time: timeSigFirst || { num: beatsPer, den: 4 }, measures, parts, partList } };
+}
+
+/* ---------- matching file parts to choir sections ---------- */
+const PRESETS = { 'SATB': ['Soprano', 'Alto', 'Tenor', 'Bass'], 'SSA': ['Soprano 1', 'Soprano 2', 'Alto'], 'SSAA': ['Soprano 1', 'Soprano 2', 'Alto 1', 'Alto 2'], 'TTBB': ['Tenor 1', 'Tenor 2', 'Baritone', 'Bass'], 'SATB divisi': ['Soprano 1', 'Soprano 2', 'Alto 1', 'Alto 2', 'Tenor 1', 'Tenor 2', 'Bass 1', 'Bass 2'] };
+function canonPart(name) {
+  const s = (name || '').toLowerCase().replace(/[.()\[\],:_\-\/]/g, ' ').replace(/\s+/g, ' ').trim();
+  const BASE = [['soprano', /^(s|sop|sopr|soprano|sopranos|soprani)$/], ['mezzo', /^(mezzo|mez|ms|mezzos)$/], ['alto', /^(a|alt|alto|altos|alti|contralto)$/], ['tenor', /^(t|ten|tenor|tenors|tenori)$/], ['baritone', /^(bar|bari|bar\.|baritone|baritones)$/], ['bass', /^(b|bs|bass|basses|bassi)$/], ['treble', /^(tr|treble|trebles)$/], ['descant', /^(desc|descant)$/]];
+  let base = '', num = '';
+  for (const w of s.split(' ')) {
+    const b = BASE.find(([, re]) => re.test(w)); if (b && !base) { base = b[0]; continue; }
+    if (/^(1|i|one|upper|first|high)$/.test(w)) num = '1'; else if (/^(2|ii|two|lower|second|low)$/.test(w)) num = '2'; else if (/^(3|iii|three)$/.test(w)) num = '3';
+    else { const m = /^(s|a|t|b)(\d)$/.exec(w); if (m && !base) { base = { s: 'soprano', a: 'alto', t: 'tenor', b: 'bass' }[m[1]]; num = m[2]; } }
+  }
+  return base ? { base, num } : { base: s, num: '' };
+}
+function singingParts(piece) { return (piece?.partList || Object.keys(piece?.parts || {}).map(id => ({ id, name: id, singing: true }))).filter(p => p.singing && piece.parts[p.id]); }
+function partName(piece, id) { return piece?.partList?.find(p => p.id === id)?.name || id || ''; }
+function autoMatch(sections, piece, memory) {
+  const parts = singingParts(piece); const map = {}, src = {};
+  sections.forEach(sec => {
+    const memHit = parts.find(p => memory && memory[p.name.toLowerCase()] === sec);
+    if (memHit) { map[sec] = memHit.id; src[sec] = 'memory'; return; }
+    const cs = canonPart(sec);
+    let c = parts.filter(p => { const cp = canonPart(p.name); return cp.base === cs.base && cp.num === cs.num; });
+    if (!c.length) c = parts.filter(p => { const cp = canonPart(p.name); return cp.base === cs.base && (!cp.num || !cs.num); });
+    if (c.length === 1 || (c.length > 1 && !cs.num)) { map[sec] = c[0].id; src[sec] = 'app'; }
+  });
+  return { map, src };
+}
+function phraseNotes(piece, section, a) {
+  const part = piece?.parts?.[section]; if (!part) return [];
+  return part.map((n, idx) => ({ ...n, idx })).filter(n => n.m >= a.start && n.m <= a.end);
+}
+function staffSVG(piece, section, a, opt = {}) {
+  const part = piece.parts[section]; const beats = piece.beats;
+  const sb = (a.start - 1) * beats, eb = a.end * beats;
+  const bw = 44, left = 66, top = 44, H = 160;
+  const W = Math.round(left + (eb - sb) * bw + 24);
+  const X = b => left + (b - sb) * bw + 16;
+  const clef = piece.partList?.find(p => p.id === section)?.clef || (section === 'Bass' ? 'bass' : section === 'Tenor' ? 'tenor' : 'treble');
+  const ref = clef === 'bass' ? 18 : clef === 'tenor' ? 23 : 30;
+  const bottom = top + 40;
+  const flags = opt.flags || [];
+  let s = `<svg class="staff" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(partName(piece, section))} part, measures ${a.start} to ${a.end}">`;
+  for (let i = 0; i < 5; i++) s += `<line class="sl" x1="8" x2="${W - 8}" y1="${top + i * 10}" y2="${top + i * 10}"/>`;
+  if (clef === 'bass') s += `<text x="12" y="${top + 26}" font-size="34" fill="#344054">𝄢</text>`;
+  else s += `<text x="10" y="${top + 37}" font-size="48" fill="#344054">𝄞</text>${clef === 'tenor' ? `<text x="24" y="${top + 58}" font-size="11" fill="#344054">8</text>` : ''}`;
+  s += `<text x="46" y="${top + 18}" font-size="15" font-weight="700" fill="#344054">${beats}</text><text x="46" y="${top + 38}" font-size="15" font-weight="700" fill="#344054">4</text>`;
+  for (let m = a.start; m <= a.end; m++) {
+    const xs = left + ((m - 1) * beats - sb) * bw, xe = left + (m * beats - sb) * bw;
+    s += `<text x="${xs + 6}" y="${top - 14}" font-size="11" fill="#667085">${m}</text>`;
+    s += `<line class="bl" x1="${xe}" x2="${xe}" y1="${top}" y2="${bottom}"/>`;
+  }
+  part.forEach((n, i) => {
+    if (n.m < a.start || n.m > a.end) return;
+    const x = X(n.start);
+    if (n.midi == null) {
+      if (n.dur >= beats) { const mx = left + ((n.m - 1) * beats - sb + beats / 2) * bw; s += `<rect x="${mx - 7}" y="${top + 10}" width="14" height="5" fill="#344054"/>`; }
+      else s += `<text x="${x - 4}" y="${top + 26}" font-size="22" fill="#344054">𝄽</text>`;
+      return;
+    }
+    const d = n.oct * 7 + STEP_IDX[n.step]; const y = bottom - (d - ref) * 5;
+    const nf = flags.filter(f => f.idx === i);
+    const col = nf.some(f => f.type === 'pitch') ? 'var(--pitch)' : nf.some(f => f.type === 'rhythm') ? 'var(--pri)' : '#101828';
+    s += `<g class="note" data-action="note" data-idx="${i}" data-beat="${n.start}" tabindex="0" role="button" aria-label="${esc(noteName(n))}${n.lyric ? ', ' + esc(n.lyric) : ''}">`;
+    s += `<rect x="${x - 14}" y="${top - 30}" width="28" height="${H - top + 24}" fill="transparent"/>`;
+    for (let ly = bottom + 10; ly <= y; ly += 10) s += `<line x1="${x - 11}" x2="${x + 11}" y1="${ly}" y2="${ly}" stroke="#475467"/>`;
+    for (let ly = top - 10; ly >= y; ly -= 10) s += `<line x1="${x - 11}" x2="${x + 11}" y1="${ly}" y2="${ly}" stroke="#475467"/>`;
+    if (n.alter) s += `<text x="${x - 20}" y="${y + 5}" font-size="15" fill="${col}">${n.alter > 0 ? '♯' : '♭'}</text>`;
+    const hollow = n.dur >= 2;
+    s += `<ellipse class="head" cx="${x}" cy="${y}" rx="6.5" ry="4.6" transform="rotate(-20 ${x} ${y})" fill="${hollow ? '#fff' : col}" stroke="${col}" stroke-width="${hollow ? 1.8 : 1}"/>`;
+    if (n.dur < 4) { const up = y >= top + 20; s += up ? `<line x1="${x + 5.8}" x2="${x + 5.8}" y1="${y - 1}" y2="${y - 32}" stroke="${col}" stroke-width="1.4"/>` : `<line x1="${x - 5.8}" x2="${x - 5.8}" y1="${y + 1}" y2="${y + 32}" stroke="${col}" stroke-width="1.4"/>`; }
+    if (n.dur === 3 || n.dur === 1.5) s += `<circle cx="${x + 11}" cy="${(y - top) % 10 === 0 ? y - 4 : y}" r="1.8" fill="${col}"/>`;
+    if (n.lyric) s += `<text x="${x}" y="${H - 14}" font-size="13" text-anchor="middle" fill="#344054"${nf.some(f => f.type === 'words') ? ' text-decoration="underline" style="text-decoration-style:dashed"' : ''}>${esc(n.lyric)}</text>`;
+    nf.forEach((f, k) => {
+      const bx = x - 9 + (k - (nf.length - 1) / 2) * 22, by = 2; const L = f.type === 'pitch' ? 'P' : f.type === 'rhythm' ? 'R' : 'W';
+      if (L === 'P') s += `<circle cx="${bx + 9}" cy="${by + 9}" r="9" fill="var(--pitch)"/>`;
+      else if (L === 'R') s += `<rect x="${bx}" y="${by}" width="18" height="18" rx="4" fill="var(--pri)"/>`;
+      else s += `<rect x="${bx + .75}" y="${by + .75}" width="16.5" height="16.5" rx="4" fill="#FCEBA7" stroke="#B99A2E" stroke-dasharray="3 2" stroke-width="1.5"/>`;
+      s += `<text x="${bx + 9}" y="${by + 13}" font-size="11" font-weight="700" text-anchor="middle" fill="${L === 'W' ? '#223044' : '#fff'}">${L}</text>`;
+    });
+    s += '</g>';
+  });
+  if (!opt.noHead) s += `<line id="playhead" x1="${X(sb) - 8}" x2="${X(sb) - 8}" y1="${top - 22}" y2="${bottom + 16}" stroke="var(--pri)" stroke-width="2.5" opacity="${opt.showHead ? 1 : 0}"/>`;
+  return s + '</svg>';
+}
+/* ===== online app ===== */
 // ---- your Supabase project (the publishable key is meant to sit in a web page) ----
 const SUPABASE_URL = 'https://vczdpbdmmowizjzdduoc.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_mp0qeYK8D5Jcde-VtYlOAA_qGYJc1Nj';
@@ -70,9 +304,7 @@ const SESSION_KEY = 'cc-online-session';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const initials = n => n.trim().split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase();
 const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 2800); };
-const PRESETS = { SATB: 'Soprano, Alto, Tenor, Bass', SSA: 'Soprano 1, Soprano 2, Alto', SSAA: 'Soprano 1, Soprano 2, Alto 1, Alto 2', TTBB: 'Tenor 1, Tenor 2, Baritone, Bass' };
 const CODE_CHARS = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
 const newCode = () => { const a = new Uint32Array(6); crypto.getRandomValues(a); const r = [...a].map(x => CODE_CHARS[x % CODE_CHARS.length]).join(''); return r.slice(0, 3) + '-' + r.slice(3); };
 
@@ -116,14 +348,14 @@ const friendly = e => {
 };
 
 // ---- state ----
-const S = { choirs: [], students: [], me: null, sel: null, form: null, editChoir: false, err: '', loading: false, loadedAt: null, busy: false };
+const S = { choirs: [], students: [], assignments: [], me: null, sel: null, selA: null, prevPart: null, view: 'home', C: null, form: null, editChoir: false, err: '', loading: false, loadedAt: null, busy: false };
 
 async function loadAll() {
   S.loading = true; S.err = ''; render();
   try {
     const [me, choirs, staff] = await Promise.all([
       db('conductors?select=id,email,display_name&id=eq.' + session.user.id),
-      db('choirs?select=id,name,description,sections,code,created_at&order=created_at.asc'),
+      db('choirs?select=id,name,description,sections,code,part_memory,created_at&order=created_at.asc'),
       db('choir_staff?select=choir_id,role&user_id=eq.' + session.user.id),
     ]);
     S.me = me[0] || { email: session.user.email };
@@ -131,9 +363,138 @@ async function loadAll() {
     S.choirs = choirs.map(c => ({ ...c, role: roles[c.id] || 'owner' }));
     if (!S.choirs.some(c => c.id === S.sel)) S.sel = S.choirs[0]?.id || null;
     S.students = S.choirs.length ? await db('students?select=id,choir_id,name,section,created_at&order=name.asc') : [];
+    const rows = S.choirs.length ? await db('assignments?select=id,choir_id,piece_id,name,start_bar,end_bar,due,tempo_unit,tempo_num,tempo_q,part_map,part_src,student_parts,created_at,pieces(id,title,file_name,parsed)&order=created_at.desc') : [];
+    S.assignments = rows.map(toA).filter(a => a.piece);
     S.loadedAt = new Date();
   } catch (e) { S.err = friendly(e); }
   S.loading = false; render();
+}
+
+
+// ---- assignments: database rows <-> app shape ----
+function toA(r) {
+  const p = r.pieces && r.pieces.parsed ? { ...r.pieces.parsed, id: r.pieces.id, title: r.pieces.title || r.pieces.parsed.title, fileName: r.pieces.file_name || r.pieces.parsed.fileName } : null;
+  return { id: r.id, choirId: r.choir_id, pieceId: r.piece_id, piece: p, name: r.name, start: r.start_bar, end: r.end_bar, due: r.due, tempo: Number(r.tempo_q), tempoUnit: r.tempo_unit, tempoNum: r.tempo_num, partMap: r.part_map || {}, partSrc: r.part_src || {}, sections: r.student_parts || {}, createdAt: r.created_at };
+}
+const choirOf = id => S.choirs.find(c => c.id === id);
+const membersOf = cid => S.students.filter(s => s.choir_id === cid);
+const partFor = (a, st) => (a.sections && a.sections[st.id]) || (a.partMap && a.partMap[st.section]) || '';
+const fmtCreated = iso => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+const todayISO = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+
+// ---- create / edit assignment ----
+function newC(cid, a) {
+  const ch = choirOf(cid);
+  if (a) return { editId: a.id, choirId: cid, name: a.name, piece: a.piece, pieceId: a.pieceId, fileName: a.piece.fileName, xml: null, fileError: null, start: a.start, end: a.end, due: a.due, tempo: String(a.tempoNum), tempoUnit: a.tempoUnit, unitTouched: true, pmap: { ...a.partMap }, psrc: { ...a.partSrc }, parts: { ...a.sections }, showStudents: Object.keys(a.sections || {}).length > 0, errors: {}, tried: false };
+  return { editId: null, choirId: cid, name: '', piece: null, pieceId: null, fileName: '', xml: null, fileError: null, start: null, end: null, due: '', tempo: '', tempoUnit: 'q', unitTouched: false, pmap: {}, psrc: {}, parts: {}, showStudents: false, errors: {}, tried: false };
+}
+function loadPieceC(C, piece, xml, fileName) {
+  C.piece = piece; C.xml = xml; C.fileName = fileName; C.fileError = null; C.start = 1; C.end = Math.min(4, piece.measures); C.parts = {};
+  if (!C.unitTouched) C.tempoUnit = defaultUnit(piece);
+  const ch = choirOf(C.choirId); const m = autoMatch(ch.sections, piece, ch.part_memory || {}); C.pmap = m.map; C.psrc = m.src;
+  if (!C.name) C.name = (piece.title || '').replace(/\s*\(sample\)$/, '') + ' · mm. 1–' + C.end;
+}
+function errorsC(C) {
+  const e = {};
+  if (!C.name.trim()) e.name = 'Give the assignment a name.';
+  if (!C.piece) e.piece = 'Upload a MusicXML file, or use the sample piece.';
+  else {
+    if (!(C.start >= 1) || !(C.end >= 1)) e.range = 'Choose the first and last bar of the phrase.';
+    else if (C.end > C.piece.measures) e.range = `This piece has ${C.piece.measures} bars.`;
+    else if (C.end < C.start) e.range = 'The last bar must come after the first bar.';
+    const miss = membersOf(C.choirId).filter(st => !(C.parts[st.id] || C.pmap[st.section]));
+    if (miss.length) { const secs = [...new Set(miss.map(x => x.section))]; e.parts = `Choose a part for ${secs.join(', ')} (${miss.length} student${miss.length > 1 ? 's' : ''}).`; }
+  }
+  if (!C.due) e.due = 'Choose a due date.';
+  const t = Number(C.tempo), U = TEMPO_UNITS[C.tempoUnit], qb = t * U.q;
+  if (!C.tempo) e.tempo = 'Type a tempo number.';
+  else if (!Number.isInteger(t) || t < 20 || t > 300) e.tempo = 'Type a whole number between 20 and 300.';
+  else if (qb < 30 || qb > 240) e.tempo = `That's ${qb < 30 ? 'too slow' : 'too fast'} to sing along with (the same speed as a quarter note = ${Math.round(qb)}). Choose a speed between quarter note = 30 and 240.`;
+  else if (C.piece && Math.abs(clicksPerBar(C.piece, C.tempoUnit) - Math.round(clicksPerBar(C.piece, C.tempoUnit))) > 1e-6) { const ts = timeSig(C.piece); e.tempo = `A ${U.name.toLowerCase()} doesn't fit evenly into a ${ts.num}/${ts.den} bar. Choose ${Object.keys(TEMPO_UNITS).filter(k => Math.abs(clicksPerBar(C.piece, k) - Math.round(clicksPerBar(C.piece, k))) < 1e-6).map(k => TEMPO_UNITS[k].name.toLowerCase()).join(', ').replace(/, ([^,]*)$/, ' or $1')}.`; }
+  return e;
+}
+function tempoHintC(C) {
+  const U = TEMPO_UNITS[C.tempoUnit]; const t = Number(C.tempo); const out = [];
+  if (C.piece) { const ts = timeSig(C.piece); const k = clicksPerBar(C.piece, C.tempoUnit); if (Math.abs(k - Math.round(k)) < 1e-6) out.push(`The click sounds on every ${U.name.toLowerCase()}: ${Math.round(k)} per ${ts.num}/${ts.den} bar.`); }
+  if (t && C.tempoUnit !== 'q') out.push(`Same speed as a quarter note = ${Math.round(t * U.q * 10) / 10}.`);
+  return esc(out.join(' ') || 'Choose the note value that gets the beat, then type how many per minute.');
+}
+function previewC(C) {
+  const piece = C.piece; if (!piece) return ''; const sing = singingParts(piece);
+  const pv = sing.find(p => p.id === S.prevPart) || sing.find(p => Object.values(C.pmap).includes(p.id)) || sing[0];
+  if (!pv) return '';
+  if (!(C.start >= 1 && C.end >= C.start && C.end <= piece.measures)) return `<p class="hint">Choose bars between 1 and ${piece.measures} to see the phrase.</p>`;
+  return `<div class="row"><span class="small">Preview:</span>${sing.map(p => `<button type="button" class="chip" data-act="prev-part" data-id="${esc(p.id)}" aria-pressed="${p.id === pv.id}">${esc(p.name)}</button>`).join('')}</div><div class="staff-wrap">${staffSVG(piece, pv.id, { start: C.start, end: C.end, tempo: 80 }, { noHead: true })}</div>`;
+}
+function viewCreate() {
+  const C = S.C; const ch = choirOf(C.choirId); const E = C.tried ? C.errors : {}; const nE = Object.keys(E).length;
+  const members = membersOf(ch.id); const piece = C.piece;
+  const sing = piece ? singingParts(piece) : [];
+  const score = C.editId ? `<div class="file-row"><span class="av">♫</span><div class="grow"><div class="name">${esc(piece.title)}</div><div class="small">${esc(C.fileName || '')} · ${piece.measures} bars · the score can't be changed after publishing</div></div></div>`
+    : `${C.fileError ? `<div class="banner err" role="alert"><b>${esc(C.fileError.title)}</b><br>${esc(C.fileError.msg)}</div>` : ''}
+      ${piece ? `<div class="file-row"><span class="av">♫</span><div class="grow"><div class="name">${esc(piece.title)}</div><div class="small">${esc(C.fileName)} · ${piece.measures} bars · ${timeSig(piece).num}/${timeSig(piece).den}</div></div><label class="btn btn-ghost" for="xml-file">Replace</label></div>
+        <div class="list">${(piece.partList || []).map(p => `<div class="item"><div class="grow"><div class="name" style="font-size:14px">${esc(p.name)}</div><div class="small">${clefText(p.clef)}${p.low != null ? ' · ' + rangeText(p) : ''}</div></div><span class="tag">${p.singing ? 'Singing part' : 'Set aside · ' + esc(p.reason || 'no lyrics')}</span></div>`).join('')}</div>`
+      : `<div class="row"><label class="btn btn-primary" for="xml-file">Choose a MusicXML file</label><button class="btn" type="button" data-act="c-sample">Use the sample piece</button></div><p class="hint">Uncompressed .musicxml or .xml, with lyrics and a named part for each voice.</p>`}
+      ${E.piece ? `<p class="err-text">${esc(E.piece)}</p>` : ''}<input type="file" id="xml-file" accept=".musicxml,.xml,text/xml,application/vnd.recordare.musicxml+xml" class="sr">`;
+  const phrase = piece ? `<div class="grid2"><div class="field"><label for="c-start">First bar</label><input class="input" id="c-start" type="number" min="1" max="${piece.measures}" value="${C.start ?? ''}" data-c="start" ${E.range ? 'aria-invalid="true"' : ''}></div><div class="field"><label for="c-end">Last bar</label><input class="input" id="c-end" type="number" min="1" max="${piece.measures}" value="${C.end ?? ''}" data-c="end" ${E.range ? 'aria-invalid="true"' : ''}></div></div>${E.range ? `<p class="err-text">${esc(E.range)}</p>` : ''}<div id="phrase-preview" class="stack" style="display:flex;flex-direction:column;gap:8px">${previewC(C)}</div>` : '<p class="hint">Upload the score first.</p>';
+  const tempo = `<div class="field"><label id="tempo-lbl">Tempo</label><div class="tempo-row" role="group" aria-labelledby="tempo-lbl"><div class="seg-note" role="radiogroup" aria-label="Note value">${Object.entries(TEMPO_UNITS).map(([k, U]) => `<button type="button" role="radio" aria-checked="${k === C.tempoUnit}" aria-pressed="${k === C.tempoUnit}" aria-label="${U.name}" title="${U.name}" data-act="c-unit" data-u="${k}">${noteSVG(k)}</button>`).join('')}</div><b aria-hidden="true">=</b><label class="sr" for="c-tempo">Number per minute</label><input class="input" id="c-tempo" type="number" min="20" max="300" step="1" inputmode="numeric" placeholder="e.g. 80" value="${esc(C.tempo)}" data-c="tempo" ${E.tempo ? 'aria-invalid="true"' : ''}></div>${E.tempo ? `<p class="err-text">${esc(E.tempo)}</p>` : `<p class="hint" id="tempo-hint">${tempoHintC(C)}</p>`}</div>`;
+  const tagFor = sec => !C.pmap[sec] ? '<span class="tag" style="background:var(--err-s);color:#8A2C46">No part yet</span>' : C.psrc[sec] === 'app' ? '<span class="tag app">Suggested by the app</span>' : C.psrc[sec] === 'memory' ? '<span class="tag memory">Matched like last time</span>' : '<span class="tag you">Confirmed</span>';
+  const anyApp = Object.values(C.psrc).includes('app');
+  const partsCard = piece ? `<p class="hint">Each of ${esc(ch.name)}'s sections sings one part of the piece. Check the app's suggestions and change any that are wrong.</p>
+    <div>${ch.sections.map(sec => { const n = members.filter(m => m.section === sec).length; return `<div class="part-row"><div><div class="name">${esc(sec)}</div><div class="small">${n} student${n === 1 ? '' : 's'}</div></div>${tagFor(sec)}<label class="sr" for="pm-${esc(sec)}">Part for ${esc(sec)}</label><select class="select" id="pm-${esc(sec)}" data-pmap="${esc(sec)}"><option value="">Choose a part</option>${sing.map(p => `<option value="${esc(p.id)}" ${C.pmap[sec] === p.id ? 'selected' : ''}>${esc(p.name)}${p.low != null ? ' · ' + rangeText(p) : ''}</option>`).join('')}</select></div>`; }).join('')}</div>
+    ${anyApp ? `<div><button class="btn btn-ghost" type="button" data-act="c-confirm">Confirm all suggestions</button></div>` : ''}
+    ${E.parts ? `<p class="err-text">${esc(E.parts)}</p>` : ''}
+    <div class="row between"><b>Individual students</b><button class="btn btn-ghost" type="button" data-act="c-students">${C.showStudents ? 'Hide students' : 'Change parts for individual students' + (Object.keys(C.parts).length ? ` (${Object.keys(C.parts).length} changed)` : '')}</button></div>
+    ${C.showStudents ? `<div class="list">${members.map(st => { const v = C.parts[st.id] || C.pmap[st.section] || ''; return `<div class="item"><span class="av">${esc(initials(st.name))}</span><div class="grow"><div class="name">${esc(st.name)}</div><div class="small">${esc(st.section)}${C.parts[st.id] ? ' · <b>different part</b>' : ''}</div></div><label class="sr" for="sp-${st.id}">Part for ${esc(st.name)}</label><select class="select" style="width:auto;min-width:150px" id="sp-${st.id}" data-spart="${st.id}">${!v ? '<option value="">Choose part</option>' : ''}${sing.map(p => `<option value="${esc(p.id)}" ${p.id === v ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></div>`; }).join('') || '<p class="hint">No students in this choir yet.</p>'}</div>` : ''}` : '<p class="hint">Upload the score first.</p>';
+  return `<div class="row"><button class="btn btn-ghost" data-act="c-cancel">‹ ${esc(ch.name)}</button></div>
+    <div><h1>${C.editId ? 'Edit assignment' : 'New assignment'}</h1><p class="sub">For ${esc(ch.name)} · ${members.length} student${members.length === 1 ? '' : 's'}. ${C.editId ? 'Changes apply to new recordings.' : 'Saved online as soon as you publish.'}</p></div>
+    ${nE ? `<div class="banner err" role="alert"><b>Fix ${nE} thing${nE > 1 ? 's' : ''} before ${C.editId ? 'saving' : 'publishing'}:</b> ${Object.values(E).map(esc).join(' ')}</div>` : ''}
+    ${S.err ? `<div class="banner err" role="alert">${esc(S.err)}</div>` : ''}
+    <section class="card"><div class="field"><label for="c-name">Assignment name</label><input class="input" id="c-name" value="${esc(C.name)}" data-c="name" placeholder="e.g. Twinkle · verse 1" ${E.name ? 'aria-invalid="true"' : ''}></div>${E.name ? `<p class="err-text">${esc(E.name)}</p>` : ''}</section>
+    <section class="card"><h2>1 · Score</h2>${score}</section>
+    <section class="card"><h2>2 · Phrase</h2>${phrase}</section>
+    <section class="card"><h2>3 · Due date and tempo</h2><div class="grid2"><div class="field"><label for="c-due">Due date</label><input class="input" id="c-due" type="date" value="${esc(C.due)}" data-c="due" ${E.due ? 'aria-invalid="true"' : ''}>${E.due ? `<p class="err-text">${esc(E.due)}</p>` : ''}</div>${tempo}</div><p class="hint">Students can't change the tempo. Recordings sent after the due date are still accepted and marked late.</p></section>
+    <section class="card"><h2>4 · Voice parts</h2>${partsCard}</section>
+    <div class="row" style="justify-content:flex-end"><button class="btn" data-act="c-cancel">Cancel</button><button class="btn btn-primary" data-act="c-publish" ${S.busy ? 'disabled' : ''}>${S.busy ? 'Saving…' : C.editId ? 'Save changes' : 'Publish to students'}</button></div>`;
+}
+function asgCard(ch) {
+  const asgs = S.assignments.filter(a => a.choirId === ch.id).sort((x, y) => new Date(y.createdAt) - new Date(x.createdAt));
+  const selId = asgs.some(a => a.id === S.selA) ? S.selA : asgs[0]?.id || null;
+  const canEdit = ch.role === 'owner' || ch.role === 'conductor';
+  const list = asgs.length ? `<div class="asg-list">${asgs.map(a => { const past = new Date(a.due + 'T23:59:59') < new Date(); return `<button type="button" class="asg-row" data-act="sel-a" data-id="${a.id}" aria-current="${a.id === selId}"><div class="grow"><div class="name">${esc(a.name)}</div><div class="small">Created ${fmtCreated(a.createdAt)} · mm. ${a.start}–${a.end} · ${tempoHTML(a)}</div></div><span class="tag" style="${past ? 'background:var(--lemon);color:var(--warn)' : ''}">${past ? 'Past due' : 'Due ' + fmtDay(a.due)}</span></button>`; }).join('')}</div>`
+    : `<p class="hint">No assignments yet.${canEdit ? ' Create one and it will appear here, newest first.' : ''}</p>`;
+  const a = asgs.find(x => x.id === selId);
+  let details = '';
+  if (a) {
+    const piece = a.piece; const members = membersOf(ch.id); const sing = singingParts(piece);
+    const secRows = ch.sections.map(sec => { const ms = members.filter(m => m.section === sec); const changed = ms.filter(m => a.sections && a.sections[m.id]).length; return `<div class="kv-row"><span>${esc(sec)} <span class="mini">(${ms.length})</span></span><span>${a.partMap[sec] ? esc(partName(piece, a.partMap[sec])) : '<span class="small">no part</span>'}${changed ? ` <span class="tag">${changed} changed</span>` : ''}</span></div>`; }).join('');
+    const pv = sing.find(p => p.id === S.prevPart) || sing.find(p => Object.values(a.partMap).includes(p.id)) || sing[0];
+    details = `<div class="card" style="background:var(--tint);box-shadow:none"><div class="row between"><div><span class="small" style="font-weight:800;text-transform:uppercase;letter-spacing:.04em">Assignment details</span><h2>${esc(a.name)}</h2><div class="small">Created ${fmtCreated(a.createdAt)}</div></div>${canEdit ? `<div class="row"><button class="btn" data-act="edit-a" data-id="${a.id}">Edit</button><button class="btn btn-ghost btn-danger" data-act="del-a" data-id="${a.id}">Delete</button></div>` : ''}</div>
+      <div class="kv"><div class="kv-row"><span>Piece</span><span>${esc(piece.title)} <span class="small">· ${esc(piece.fileName || '')}</span></span></div><div class="kv-row"><span>Phrase</span><span>mm. ${a.start}–${a.end} (${a.end - a.start + 1} bar${a.end === a.start ? '' : 's'})</span></div><div class="kv-row"><span>Tempo</span><span>${tempoHTML(a)}</span></div><div class="kv-row"><span>Due</span><span>${fmtDay(a.due)}</span></div><div class="kv-row"><span>Submissions</span><span>0 of ${members.length} sent · students can record once stage 2 is online</span></div></div>
+      <div><b>Voice parts</b><div class="kv">${secRows}</div></div>
+      ${pv ? `<div class="row"><span class="small">Score preview:</span>${sing.map(p => `<button type="button" class="chip" data-act="prev-part" data-id="${esc(p.id)}" aria-pressed="${p.id === pv.id}">${esc(p.name)}</button>`).join('')}</div><div class="staff-wrap">${staffSVG(piece, pv.id, a, { noHead: true })}</div>` : ''}</div>`;
+  }
+  return `<section class="card"><div class="row between"><div><h2>Assignments</h2><p class="sub">Newest created first</p></div>${canEdit ? `<button class="btn btn-primary" data-act="new-a">+ New assignment</button>` : ''}</div>${list}${details}</section>`;
+}
+async function publishC() {
+  const C = S.C; C.tried = true; C.errors = errorsC(C);
+  if (Object.keys(C.errors).length) { render(); window.scrollTo(0, 0); return; }
+  const ch = choirOf(C.choirId); const U = TEMPO_UNITS[C.tempoUnit];
+  const keep = {}; membersOf(ch.id).forEach(st => { if (C.parts[st.id] && C.parts[st.id] !== C.pmap[st.section]) keep[st.id] = C.parts[st.id]; });
+  const body = { name: C.name.trim(), start_bar: C.start, end_bar: C.end, due: C.due, tempo_unit: C.tempoUnit, tempo_num: Number(C.tempo), tempo_q: Number(C.tempo) * U.q, part_map: C.pmap, part_src: C.psrc, student_parts: keep };
+  await run(async () => {
+    let id = C.editId;
+    if (C.editId) await db('assignments?id=eq.' + C.editId, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(body) });
+    else {
+      const { id: _i, ...parsed } = C.piece;
+      const pc = await db('pieces', { method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ choir_id: ch.id, title: C.piece.title, file_name: C.fileName, musicxml: C.xml, parsed }) });
+      const made = await db('assignments', { method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ ...body, choir_id: ch.id, piece_id: pc[0].id }) });
+      id = made[0].id;
+    }
+    const mem = { ...(ch.part_memory || {}) }; Object.entries(C.pmap).forEach(([sec, pid]) => { if (C.psrc[sec] !== 'app') mem[partName(C.piece, pid).toLowerCase()] = sec; });
+    if (JSON.stringify(mem) !== JSON.stringify(ch.part_memory || {})) await db('choirs?id=eq.' + ch.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ part_memory: mem }) }).catch(() => { });
+    S.view = 'home'; S.C = null; S.selA = id; await loadAll();
+  }, C.editId ? 'Assignment saved' : 'Assignment published and saved online');
 }
 
 // ---- views ----
@@ -141,7 +502,7 @@ function render() {
   const who = $('#who');
   if (!session) { who.innerHTML = ''; $('#app').innerHTML = viewSignIn(); return; }
   who.innerHTML = `<span>Signed in as <b>${esc(session.user?.email || '')}</b></span><button class="btn btn-ghost" data-act="signout">Sign out</button>`;
-  $('#app').innerHTML = viewHome();
+  $('#app').innerHTML = S.view === 'create' && S.C ? viewCreate() : viewHome();
 }
 function viewSignIn() {
   const f = S.signin || (S.signin = { email: '', mode: 'in', msg: '', err: '' });
@@ -171,18 +532,18 @@ function viewHome() {
   const bySec = ch.sections.map(sec => { const ms = members.filter(m => m.section === sec); return ms.length ? `<div class="sec">${esc(sec)} · ${ms.length}</div>` + ms.map(m => `<div class="item"><span class="av">${esc(initials(m.name))}</span><div class="grow"><div class="name">${esc(m.name)}</div></div>${canEdit ? `<label class="sr" for="sec-${m.id}">Section for ${esc(m.name)}</label><select class="select" id="sec-${m.id}" style="width:auto;min-height:36px" data-change="student-sec" data-id="${m.id}">${ch.sections.map(s => `<option ${s === m.section ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select><button class="btn btn-ghost btn-danger" data-act="del-student" data-id="${m.id}" aria-label="Remove ${esc(m.name)}">Remove</button>` : ''}</div>`).join('') : ''; }).join('');
   const others = members.filter(m => !ch.sections.includes(m.section));
   const roster = `<section class="card"><h2>Class list</h2>${add}${members.length ? `<div class="list">${bySec}${others.length ? `<div class="sec">Other</div>` + others.map(m => `<div class="item"><span class="av">${esc(initials(m.name))}</span><div class="grow"><div class="name">${esc(m.name)}</div><div class="small">${esc(m.section)}</div></div></div>`).join('') : ''}</div>` : `<p class="hint">No students yet.</p>`}</section>`;
-  return head + err + form + tabs + choirCard + roster + testSteps();
+  return head + err + form + tabs + choirCard + asgCard(ch) + roster + testSteps();
 }
 function viewChoirForm() {
   const f = S.form;
   return `<section class="card"><h2>${f.id ? 'Edit choir' : 'New choir'}</h2>${f.err ? `<div class="banner err" role="alert">${esc(f.err)}</div>` : ''}
     <form id="choir-form" class="card" style="padding:0;border:0;box-shadow:none">
       <div class="grid2"><div class="field"><label for="ch-name">Choir name</label><input class="input" id="ch-name" required value="${esc(f.name)}" placeholder="e.g. Chamber Singers"></div><div class="field"><label for="ch-desc">Description (optional)</label><input class="input" id="ch-desc" value="${esc(f.description)}" placeholder="e.g. Wednesdays 4 pm"></div></div>
-      <div class="field"><label for="ch-secs">Sections, in order</label><input class="input" id="ch-secs" value="${esc(f.sections)}"><div class="row" style="margin-top:6px"><span class="small">Start from:</span>${Object.keys(PRESETS).map(k => `<button type="button" class="chip" data-act="preset" data-p="${k}">${k}</button>`).join('')}</div></div>
+      <div class="field"><label for="ch-secs">Sections, in order</label><input class="input" id="ch-secs" value="${esc(f.sections)}"><div class="row" style="margin-top:6px"><span class="small">Start from:</span>${Object.keys(PRESETS).filter(k => ['SATB', 'SSA', 'SSAA', 'TTBB'].includes(k)).map(k => `<button type="button" class="chip" data-act="preset" data-p="${k}">${k}</button>`).join('')}</div></div>
       <div class="row"><button class="btn btn-primary" type="submit" ${S.busy ? 'disabled' : ''}>${f.id ? 'Save changes' : 'Create choir'}</button><button class="btn" type="button" data-act="cancel-form">Cancel</button></div></form></section>`;
 }
 function testSteps() {
-  return `<section class="card"><h2>Try it on another device</h2><ol class="steps"><li>Create a choir and add two or three students here.</li><li>Open this same file on another computer (or another browser), and sign in with the same email and password.</li><li>Your choirs and students appear there too. Change something on one device, then tap <b>Reload</b> on the other.</li></ol><p class="hint">Phones and tablets need the page to be online at its own web address. That's a later step; for now use a laptop or desktop browser.</p></section>`;
+  return `<section class="card"><h2>Try it on another device</h2><p class="hint">Create an assignment on one device; it appears on every device you sign in on.</p><ol class="steps"><li>Create a choir and add two or three students here.</li><li>Open this same file on another computer (or another browser), and sign in with the same email and password.</li><li>Your choirs and students appear there too. Change something on one device, then tap <b>Reload</b> on the other.</li></ol><p class="hint">Phones and tablets need the page to be online at its own web address. That's a later step; for now use a laptop or desktop browser.</p></section>`;
 }
 
 // ---- actions ----
@@ -224,15 +585,44 @@ document.addEventListener('click', async e => {
   if (a === 'forgot') { S.signin.mode = 'reset'; S.signin.err = ''; S.signin.msg = ''; render(); }
   if (a === 'back-signin') { S.signin.mode = 'in'; S.signin.err = ''; S.signin.msg = ''; render(); }
   if (a === 'reload') loadAll();
+  if (a === 'new-a') { S.C = newC(S.sel); S.view = 'create'; S.err = ''; S.prevPart = null; render(); window.scrollTo(0, 0); }
+  if (a === 'edit-a') { const x = S.assignments.find(y => y.id === el.dataset.id); S.C = newC(x.choirId, x); S.view = 'create'; S.err = ''; render(); window.scrollTo(0, 0); }
+  if (a === 'del-a') { const x = S.assignments.find(y => y.id === el.dataset.id); if (!confirm(`Delete "${x.name}"? Its submissions and recordings are deleted too. This can't be undone.`)) return; await run(async () => { await db('assignments?id=eq.' + x.id, { method: 'DELETE' }); await db('pieces?id=eq.' + x.pieceId, { method: 'DELETE' }).catch(() => { }); S.selA = null; await loadAll(); }, 'Assignment deleted'); }
+  if (a === 'sel-a') { S.selA = el.dataset.id; S.prevPart = null; render(); }
+  if (a === 'prev-part') { S.prevPart = el.dataset.id; const p = S.view === 'create' && $('#phrase-preview'); if (p) p.innerHTML = previewC(S.C); else render(); }
+  if (a === 'c-cancel') { S.view = 'home'; S.C = null; S.err = ''; render(); window.scrollTo(0, 0); }
+  if (a === 'c-sample') { loadPieceC(S.C, buildSamplePiece(), null, 'light-on-the-water.musicxml'); refreshC(); render(); }
+  if (a === 'c-unit') { S.C.tempoUnit = el.dataset.u; S.C.unitTouched = true; refreshC(); render(); document.querySelector(`[data-act="c-unit"][data-u="${el.dataset.u}"]`)?.focus(); }
+  if (a === 'c-confirm') { Object.keys(S.C.psrc).forEach(k => { if (S.C.psrc[k] === 'app') S.C.psrc[k] = 'you'; }); render(); }
+  if (a === 'c-students') { S.C.showStudents = !S.C.showStudents; render(); }
+  if (a === 'c-publish') { publishC(); }
   if (a === 'sel') { S.sel = el.dataset.id; S.form = null; render(); }
-  if (a === 'new-choir') { S.form = { name: '', description: '', sections: PRESETS.SATB, err: '' }; render(); $('#ch-name')?.focus(); }
+  if (a === 'new-choir') { S.form = { name: '', description: '', sections: PRESETS.SATB.join(', '), err: '' }; render(); $('#ch-name')?.focus(); }
   if (a === 'edit-choir') { const c = S.choirs.find(x => x.id === S.sel); S.form = { id: c.id, name: c.name, description: c.description, sections: c.sections.join(', '), err: '' }; render(); }
   if (a === 'cancel-form') { S.form = null; render(); }
-  if (a === 'preset') { $('#ch-secs').value = PRESETS[el.dataset.p]; }
+  if (a === 'preset') { $('#ch-secs').value = PRESETS[el.dataset.p].join(', '); }
   if (a === 'del-choir') { const c = S.choirs.find(x => x.id === S.sel); if (!confirm(`Delete ${c.name}? Its students, assignments and recordings are deleted too. This can't be undone.`)) return; await run(async () => { await db('choirs?id=eq.' + c.id, { method: 'DELETE' }); S.sel = null; await loadAll(); }, `${c.name} deleted`); }
   if (a === 'del-student') { const s = S.students.find(x => x.id === el.dataset.id); if (!confirm(`Remove ${s.name} from this choir?`)) return; await run(async () => { await db('students?id=eq.' + s.id, { method: 'DELETE' }); await loadAll(); }, `${s.name} removed`); }
 });
+const refreshC = () => { if (S.C && S.C.tried) S.C.errors = errorsC(S.C); };
+document.addEventListener('input', e => {
+  const k = e.target.dataset.c; if (!k || !S.C) return;
+  let v = e.target.value; if (k === 'start' || k === 'end') v = v === '' ? null : Number(v);
+  S.C[k] = v;
+  if (k === 'tempo') { const h = $('#tempo-hint'); if (h) h.innerHTML = tempoHintC(S.C); }
+  if (k === 'start' || k === 'end') { const p = $('#phrase-preview'); if (p) p.innerHTML = previewC(S.C); }
+});
 document.addEventListener('change', async e => {
+  if (e.target.dataset.c && S.C) { refreshC(); return; }
+  if (e.target.id === 'xml-file' && S.C) {
+    const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    if (/\.mxl$/i.test(f.name)) S.C.fileError = { title: `${f.name} can't be used here`, msg: 'Compressed .mxl files aren\'t supported. Export as uncompressed MusicXML (.musicxml or .xml) instead.' };
+    else if (!/\.(musicxml|xml)$/i.test(f.name)) S.C.fileError = { title: `${f.name} can't be used`, msg: 'Only MusicXML files work. Export the piece as MusicXML from your notation app, with lyrics and a named part for each voice.' };
+    else { const text = await f.text(); const res = parseMusicXML(text, f.name); if (res.error) { S.C.fileError = res.error; S.C.piece = null; } else loadPieceC(S.C, res.piece, text, f.name); }
+    refreshC(); render(); return;
+  }
+  if (e.target.dataset.pmap && S.C) { const sec = e.target.dataset.pmap; if (e.target.value) { S.C.pmap[sec] = e.target.value; S.C.psrc[sec] = 'you'; } else { delete S.C.pmap[sec]; delete S.C.psrc[sec]; } refreshC(); render(); return; }
+  if (e.target.dataset.spart && S.C) { const st = S.students.find(x => x.id === e.target.dataset.spart); if (e.target.value && e.target.value !== S.C.pmap[st.section]) S.C.parts[st.id] = e.target.value; else delete S.C.parts[st.id]; refreshC(); render(); return; }
   if (e.target.dataset.change === 'student-sec') { const id = e.target.dataset.id, section = e.target.value; await run(async () => { await db('students?id=eq.' + id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ section }) }); await loadAll(); }, 'Section saved'); }
 });
 render();
