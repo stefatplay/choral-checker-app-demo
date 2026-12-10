@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Choral Checker Online</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap">
+<style>
+:root{--text:#223044;--text2:#45566D;--text3:#607187;--line:#E3EAF5;--sky:#D5E6FC;--cta:#9EC1F7;--cta-d:#689CF2;--ice:#EDF4FE;--tint:#F1F6FD;--rasp:#F2A7BA;--err:#B23A5C;--err-s:#FDF0F3;--ok:#1D5B54;--ok-s:#EAF7F5;--lemon:#FCEBA7;--warn:#6E5811;--warn-s:#FFF8DC;--pri:#3D6FC4}
+*{box-sizing:border-box;font-family:'Plus Jakarta Sans','DM Sans',system-ui,-apple-system,'Segoe UI',sans-serif}
+html{background:#E8F6F8}
+body{margin:0;min-height:100vh;color:var(--text);background:linear-gradient(160deg,#E5F0FF 0%,#FFF8E8 50%,#E8F6F8 100%)}
+.top{background:var(--sky);border-radius:0 0 22px 22px;box-shadow:0 6px 20px rgba(34,48,68,.06)}
+.top-in{max-width:1000px;margin:0 auto;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:17px}
+.brand i{width:32px;height:32px;border-radius:10px;background:rgba(255,255,255,.75);display:grid;place-items:center;font-style:normal}
+.who{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text2);flex-wrap:wrap}
+main{max-width:1000px;margin:0 auto;padding:24px 16px 48px;display:flex;flex-direction:column;gap:16px}
+h1{font-size:26px;font-weight:800;margin:0}h2{font-size:18px;font-weight:800;margin:0}
+.sub{color:var(--text3);margin:4px 0 0;font-size:14px}
+.card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:0 4px 14px rgba(34,48,68,.05);display:flex;flex-direction:column;gap:12px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.between{justify-content:space-between}
+.btn{border:1.5px solid var(--line);background:#fff;color:var(--text);border-radius:12px;min-height:42px;padding:0 14px;font-weight:800;font-size:14px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.btn:hover{background:var(--tint)}
+.btn-primary{background:var(--cta);border-color:var(--cta)}.btn-primary:hover{background:#8DB5F5}
+.btn-ghost{border-color:transparent;background:transparent;color:var(--pri)}
+.btn-danger{color:var(--err)}
+.btn[disabled]{opacity:.55;cursor:default}
+label{font-size:12px;font-weight:700;color:var(--text3);display:block;margin-bottom:4px}
+.input,.select{width:100%;min-height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--tint);padding:0 12px;font-size:15px;color:var(--text);font-weight:600}
+.input:focus,.select:focus{outline:none;border-color:var(--cta-d);box-shadow:0 0 0 3px rgba(158,193,247,.35)}
+.field{display:flex;flex-direction:column}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:640px){.grid2{grid-template-columns:1fr}}
+.hint{font-size:13px;color:var(--text3);margin:0}
+.banner{border-radius:14px;padding:12px 14px;font-size:14px;border:1px solid var(--line);background:var(--ice)}
+.banner.err{background:var(--err-s);border-color:var(--rasp);color:#8A2C46}
+.banner.ok{background:var(--ok-s);border-color:#CBEFE9;color:var(--ok)}
+.banner.warn{background:var(--warn-s);border-color:var(--lemon);color:var(--warn)}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{border-radius:99px;padding:6px 12px;font-weight:700;font-size:13px;background:#fff;border:1px solid var(--line);cursor:pointer;color:var(--text3)}
+.chip[aria-pressed="true"]{background:var(--cta);border-color:var(--cta);color:var(--text)}
+.tag{border-radius:99px;padding:3px 10px;font-weight:700;font-size:12px;background:var(--ice)}
+.code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-weight:700;letter-spacing:.08em}
+.list{display:flex;flex-direction:column}
+.item{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.item:last-child{border-bottom:0}
+.av{width:34px;height:34px;border-radius:50%;background:var(--sky);display:grid;place-items:center;font-weight:800;font-size:12px;flex:none}
+.grow{flex:1;min-width:0}.name{font-weight:700}.small{font-size:13px;color:var(--text3)}
+.sec{font-size:13px;font-weight:800;color:var(--text2);margin:10px 0 2px}
+.status{font-size:12.5px;color:var(--text3)}
+.signin{max-width:420px;margin:24px auto 0;width:100%}
+.steps{margin:0;padding-left:20px;font-size:14px;color:var(--text2);line-height:1.6}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--text);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
+#toast.show{opacity:1}
+</style>
+</head>
+<body>
+<header class="top"><div class="top-in"><div class="brand"><i>♫</i>Choral Checker · Online</div><div class="who" id="who"></div></div></header>
+<main id="app" aria-live="polite"></main>
+<div id="toast" role="status"></div>
+<script>
+'use strict';
+// ---- your Supabase project (the publishable key is meant to sit in a web page) ----
+const SUPABASE_URL = 'https://vczdpbdmmowizjzdduoc.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_mp0qeYK8D5Jcde-VtYlOAA_qGYJc1Nj';
+const SESSION_KEY = 'cc-online-session';
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const initials = n => n.trim().split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase();
+const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 2800); };
+const PRESETS = { SATB: 'Soprano, Alto, Tenor, Bass', SSA: 'Soprano 1, Soprano 2, Alto', SSAA: 'Soprano 1, Soprano 2, Alto 1, Alto 2', TTBB: 'Tenor 1, Tenor 2, Baritone, Bass' };
+const CODE_CHARS = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
+const newCode = () => { const a = new Uint32Array(6); crypto.getRandomValues(a); const r = [...a].map(x => CODE_CHARS[x % CODE_CHARS.length]).join(''); return r.slice(0, 3) + '-' + r.slice(3); };
+
+// ---- tiny Supabase client (sign-in + database), no extra library needed ----
+let session = null; try { session = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); } catch (e) { }
+const saveSession = s => { session = s; try { s ? localStorage.setItem(SESSION_KEY, JSON.stringify(s)) : localStorage.removeItem(SESSION_KEY); } catch (e) { } };
+class ApiError extends Error { constructor(msg, status, code) { super(msg); this.status = status; this.code = code; } }
+async function call(path, opts = {}) {
+  let res;
+  try {
+    res = await fetch(SUPABASE_URL + path, { ...opts, headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json', ...(session && !opts.noAuth ? { Authorization: 'Bearer ' + session.access_token } : {}), ...(opts.headers || {}) } });
+  } catch (e) { throw new ApiError("Can't reach Supabase. Check your internet connection, or whether the project is paused.", 0, 'network'); }
+  const text = await res.text(); let data = null; try { data = text ? JSON.parse(text) : null; } catch (e) { data = text; }
+  if (!res.ok) { const m = (data && (data.msg || data.message || data.error_description || data.error)) || res.statusText; throw new ApiError(m, res.status, data && (data.code || data.error_code)); }
+  return data;
+}
+async function ensureFresh() {
+  if (!session) return;
+  if (session.expires_at && Date.now() / 1000 < session.expires_at - 60) return;
+  try { const d = await call('/auth/v1/token?grant_type=refresh_token', { method: 'POST', noAuth: true, body: JSON.stringify({ refresh_token: session.refresh_token }) }); saveSession(d); }
+  catch (e) { saveSession(null); throw new ApiError('Your sign-in has expired. Please sign in again.', 401, 'expired'); }
+}
+async function db(path, opts = {}) {
+  await ensureFresh();
+  try { return await call('/rest/v1/' + path, opts); }
+  catch (e) { if (e.status === 401) { saveSession(null); render(); } throw e; }
+}
+const auth = {
+  signIn: (email, password) => call('/auth/v1/token?grant_type=password', { method: 'POST', noAuth: true, body: JSON.stringify({ email, password }) }),
+  signOut: () => call('/auth/v1/logout', { method: 'POST' }).catch(() => { }),
+  recover: email => call('/auth/v1/recover', { method: 'POST', noAuth: true, body: JSON.stringify({ email }) }),
+};
+const friendly = e => {
+  if (e.code === 'network') return e.message;
+  if (/invalid login|invalid_credentials/i.test(e.message)) return "That email and password don't match. Check them, or use Forgot password.";
+  if (/email not confirmed/i.test(e.message)) return 'This account has not been confirmed yet. Confirm it from the email, or tick Auto Confirm in Supabase > Authentication > Users.';
+  if (e.code === '23505') return 'That already exists in this choir (names and choir codes must be unique).';
+  if (e.code === '42501' || e.status === 403) return "You don't have permission to do that for this choir.";
+  if (e.status === 429) return 'Too many tries. Wait a minute and try again.';
+  return e.message || 'Something went wrong.';
+};
+
+// ---- state ----
+const S = { choirs: [], students: [], me: null, sel: null, form: null, editChoir: false, err: '', loading: false, loadedAt: null, busy: false };
+
+async function loadAll() {
+  S.loading = true; S.err = ''; render();
+  try {
+    const [me, choirs, staff] = await Promise.all([
+      db('conductors?select=id,email,display_name&id=eq.' + session.user.id),
+      db('choirs?select=id,name,description,sections,code,created_at&order=created_at.asc'),
+      db('choir_staff?select=choir_id,role&user_id=eq.' + session.user.id),
+    ]);
+    S.me = me[0] || { email: session.user.email };
+    const roles = Object.fromEntries(staff.map(r => [r.choir_id, r.role]));
+    S.choirs = choirs.map(c => ({ ...c, role: roles[c.id] || 'owner' }));
+    if (!S.choirs.some(c => c.id === S.sel)) S.sel = S.choirs[0]?.id || null;
+    S.students = S.choirs.length ? await db('students?select=id,choir_id,name,section,created_at&order=name.asc') : [];
+    S.loadedAt = new Date();
+  } catch (e) { S.err = friendly(e); }
+  S.loading = false; render();
+}
+
+// ---- views ----
+function render() {
+  const who = $('#who');
+  if (!session) { who.innerHTML = ''; $('#app').innerHTML = viewSignIn(); return; }
+  who.innerHTML = `<span>Signed in as <b>${esc(session.user?.email || '')}</b></span><button class="btn btn-ghost" data-act="signout">Sign out</button>`;
+  $('#app').innerHTML = viewHome();
+}
+function viewSignIn() {
+  const f = S.signin || (S.signin = { email: '', mode: 'in', msg: '', err: '' });
+  return `<section class="card signin"><span class="small" style="font-weight:800;text-transform:uppercase;letter-spacing:.04em">Conductor</span><h1>${f.mode === 'in' ? 'Sign in' : 'Reset your password'}</h1>
+    <p class="sub">${f.mode === 'in' ? 'Use the email and password from your Supabase account. You can sign in like this on every device you own.' : "Type your email and we'll send you a reset link."}</p>
+    ${f.err ? `<div class="banner err" role="alert">${esc(f.err)}</div>` : ''}${f.msg ? `<div class="banner ok" role="status">${esc(f.msg)}</div>` : ''}
+    <form id="signin-form" class="card" style="padding:0;border:0;box-shadow:none">
+      <div class="field"><label for="email">Email</label><input class="input" id="email" type="email" autocomplete="username" required value="${esc(f.email)}"></div>
+      ${f.mode === 'in' ? `<div class="field"><label for="password">Password</label><input class="input" id="password" type="password" autocomplete="current-password" required></div>` : ''}
+      <button class="btn btn-primary" type="submit" ${S.busy ? 'disabled' : ''}>${S.busy ? 'Please wait…' : f.mode === 'in' ? 'Sign in' : 'Send reset link'}</button>
+    </form>
+    <button class="btn btn-ghost" data-act="${f.mode === 'in' ? 'forgot' : 'back-signin'}">${f.mode === 'in' ? 'Forgot password?' : 'Back to sign in'}</button></section>`;
+}
+function viewHome() {
+  const ch = S.choirs.find(c => c.id === S.sel);
+  const head = `<div class="row between"><div><h1>Your choirs</h1><p class="sub">Saved in your Supabase project · ${S.loading ? 'loading…' : S.loadedAt ? 'last loaded ' + S.loadedAt.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' }) : ''}</p></div><div class="row"><button class="btn" data-act="reload" ${S.loading ? 'disabled' : ''}>↻ Reload</button><button class="btn btn-primary" data-act="new-choir">+ New choir</button></div></div>`;
+  const err = S.err ? `<div class="banner err" role="alert">${esc(S.err)}</div>` : '';
+  const form = S.form ? viewChoirForm() : '';
+  if (!S.choirs.length) return head + err + form + (S.loading ? '' : `<section class="card" style="text-align:center"><h2>No choirs yet</h2><p class="hint">Create your first choir. It's saved online, so it will appear on every device you sign in on.</p><div><button class="btn btn-primary" data-act="new-choir">+ New choir</button></div></section>`) + testSteps();
+  const tabs = `<div class="chips" role="group" aria-label="Choir">${S.choirs.map(c => `<button class="chip" data-act="sel" data-id="${c.id}" aria-pressed="${c.id === S.sel}">${esc(c.name)} <span style="opacity:.7">${S.students.filter(s => s.choir_id === c.id).length}</span></button>`).join('')}</div>`;
+  const members = S.students.filter(s => s.choir_id === ch.id);
+  const canEdit = ch.role === 'owner' || ch.role === 'conductor';
+  const choirCard = `<section class="card"><div class="row between"><div><h2>${esc(ch.name)}</h2><p class="sub">${ch.description ? esc(ch.description) + ' · ' : ''}${members.length} student${members.length === 1 ? '' : 's'} · your role: ${esc(ch.role)}</p></div>
+      <div class="row">${canEdit ? `<button class="btn" data-act="edit-choir">Edit choir</button>` : ''}${ch.role === 'owner' ? `<button class="btn btn-ghost btn-danger" data-act="del-choir">Delete choir</button>` : ''}</div></div>
+    <div class="row"><span class="small">Choir code</span><span class="code">${esc(ch.code)}</span><span class="small">· Sections: ${ch.sections.map(esc).join(', ')}</span></div></section>`;
+  const add = canEdit ? `<form id="add-student" class="row" style="align-items:flex-end"><div class="field grow" style="min-width:180px"><label for="st-name">Add a student</label><input class="input" id="st-name" placeholder="Full name" autocomplete="off" required></div><div class="field" style="min-width:150px"><label for="st-sec">Section</label><select class="select" id="st-sec">${ch.sections.map(s => `<option>${esc(s)}</option>`).join('')}</select></div><button class="btn btn-primary" type="submit" ${S.busy ? 'disabled' : ''}>Add</button></form>` : '';
+  const bySec = ch.sections.map(sec => { const ms = members.filter(m => m.section === sec); return ms.length ? `<div class="sec">${esc(sec)} · ${ms.length}</div>` + ms.map(m => `<div class="item"><span class="av">${esc(initials(m.name))}</span><div class="grow"><div class="name">${esc(m.name)}</div></div>${canEdit ? `<label class="sr" for="sec-${m.id}">Section for ${esc(m.name)}</label><select class="select" id="sec-${m.id}" style="width:auto;min-height:36px" data-change="student-sec" data-id="${m.id}">${ch.sections.map(s => `<option ${s === m.section ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select><button class="btn btn-ghost btn-danger" data-act="del-student" data-id="${m.id}" aria-label="Remove ${esc(m.name)}">Remove</button>` : ''}</div>`).join('') : ''; }).join('');
+  const others = members.filter(m => !ch.sections.includes(m.section));
+  const roster = `<section class="card"><h2>Class list</h2>${add}${members.length ? `<div class="list">${bySec}${others.length ? `<div class="sec">Other</div>` + others.map(m => `<div class="item"><span class="av">${esc(initials(m.name))}</span><div class="grow"><div class="name">${esc(m.name)}</div><div class="small">${esc(m.section)}</div></div></div>`).join('') : ''}</div>` : `<p class="hint">No students yet.</p>`}</section>`;
+  return head + err + form + tabs + choirCard + roster + testSteps();
+}
+function viewChoirForm() {
+  const f = S.form;
+  return `<section class="card"><h2>${f.id ? 'Edit choir' : 'New choir'}</h2>${f.err ? `<div class="banner err" role="alert">${esc(f.err)}</div>` : ''}
+    <form id="choir-form" class="card" style="padding:0;border:0;box-shadow:none">
+      <div class="grid2"><div class="field"><label for="ch-name">Choir name</label><input class="input" id="ch-name" required value="${esc(f.name)}" placeholder="e.g. Chamber Singers"></div><div class="field"><label for="ch-desc">Description (optional)</label><input class="input" id="ch-desc" value="${esc(f.description)}" placeholder="e.g. Wednesdays 4 pm"></div></div>
+      <div class="field"><label for="ch-secs">Sections, in order</label><input class="input" id="ch-secs" value="${esc(f.sections)}"><div class="row" style="margin-top:6px"><span class="small">Start from:</span>${Object.keys(PRESETS).map(k => `<button type="button" class="chip" data-act="preset" data-p="${k}">${k}</button>`).join('')}</div></div>
+      <div class="row"><button class="btn btn-primary" type="submit" ${S.busy ? 'disabled' : ''}>${f.id ? 'Save changes' : 'Create choir'}</button><button class="btn" type="button" data-act="cancel-form">Cancel</button></div></form></section>`;
+}
+function testSteps() {
+  return `<section class="card"><h2>Try it on another device</h2><ol class="steps"><li>Create a choir and add two or three students here.</li><li>Open this same file on another computer (or another browser), and sign in with the same email and password.</li><li>Your choirs and students appear there too. Change something on one device, then tap <b>Reload</b> on the other.</li></ol><p class="hint">Phones and tablets need the page to be online at its own web address. That's a later step; for now use a laptop or desktop browser.</p></section>`;
+}
+
+// ---- actions ----
+async function run(fn, ok) { if (S.busy) return; S.busy = true; render(); try { await fn(); if (ok) toast(ok); } catch (e) { S.err = friendly(e); if (S.form) S.form.err = S.err; } S.busy = false; render(); }
+document.addEventListener('submit', async e => {
+  e.preventDefault();
+  if (e.target.id === 'signin-form') {
+    const f = S.signin; f.email = $('#email').value.trim(); const pw = $('#password')?.value || ''; f.err = ''; f.msg = ''; S.busy = true; render();
+    try {
+      if (f.mode === 'in') { const d = await auth.signIn(f.email, pw); saveSession(d); S.busy = false; S.signin = null; render(); loadAll(); toast('Signed in'); return; }
+      await auth.recover(f.email); f.msg = 'If that email has an account, a reset link is on its way. Check your inbox (and spam).';
+    } catch (err) { f.err = friendly(err); }
+    S.busy = false; render(); return;
+  }
+  if (e.target.id === 'choir-form') {
+    const f = S.form; f.name = $('#ch-name').value.trim(); f.description = $('#ch-desc').value.trim(); f.sections = $('#ch-secs').value;
+    const sections = [...new Set(f.sections.split(',').map(x => x.trim()).filter(Boolean))];
+    if (!f.name) { f.err = 'Give the choir a name.'; render(); return; }
+    if (!sections.length) { f.err = 'Add at least one section.'; render(); return; }
+    await run(async () => {
+      if (f.id) { await db('choirs?id=eq.' + f.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ name: f.name, description: f.description, sections }) }); }
+      else {
+        let made = null;
+        for (let i = 0; i < 4 && !made; i++) { try { made = await db('choirs', { method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ name: f.name, description: f.description, sections, code: newCode(), created_by: session.user.id }) }); } catch (err) { if (err.code !== '23505' || i === 3) throw err; } }
+        S.sel = made && made[0] ? made[0].id : S.sel;
+      }
+      S.form = null; await loadAll();
+    }, f.id ? 'Choir saved' : 'Choir created and saved online');
+    return;
+  }
+  if (e.target.id === 'add-student') {
+    const name = $('#st-name').value.trim().replace(/\s+/g, ' '), section = $('#st-sec').value; if (!name) return;
+    await run(async () => { await db('students', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ choir_id: S.sel, name, section }) }); await loadAll(); $('#st-name')?.focus(); }, `${name} added`);
+  }
+});
+document.addEventListener('click', async e => {
+  const el = e.target.closest('[data-act]'); if (!el) return; const a = el.dataset.act;
+  if (a === 'signout') { await auth.signOut(); saveSession(null); Object.assign(S, { choirs: [], students: [], sel: null, form: null, err: '' }); render(); toast('Signed out on this device'); }
+  if (a === 'forgot') { S.signin.mode = 'reset'; S.signin.err = ''; S.signin.msg = ''; render(); }
+  if (a === 'back-signin') { S.signin.mode = 'in'; S.signin.err = ''; S.signin.msg = ''; render(); }
+  if (a === 'reload') loadAll();
+  if (a === 'sel') { S.sel = el.dataset.id; S.form = null; render(); }
+  if (a === 'new-choir') { S.form = { name: '', description: '', sections: PRESETS.SATB, err: '' }; render(); $('#ch-name')?.focus(); }
+  if (a === 'edit-choir') { const c = S.choirs.find(x => x.id === S.sel); S.form = { id: c.id, name: c.name, description: c.description, sections: c.sections.join(', '), err: '' }; render(); }
+  if (a === 'cancel-form') { S.form = null; render(); }
+  if (a === 'preset') { $('#ch-secs').value = PRESETS[el.dataset.p]; }
+  if (a === 'del-choir') { const c = S.choirs.find(x => x.id === S.sel); if (!confirm(`Delete ${c.name}? Its students, assignments and recordings are deleted too. This can't be undone.`)) return; await run(async () => { await db('choirs?id=eq.' + c.id, { method: 'DELETE' }); S.sel = null; await loadAll(); }, `${c.name} deleted`); }
+  if (a === 'del-student') { const s = S.students.find(x => x.id === el.dataset.id); if (!confirm(`Remove ${s.name} from this choir?`)) return; await run(async () => { await db('students?id=eq.' + s.id, { method: 'DELETE' }); await loadAll(); }, `${s.name} removed`); }
+});
+document.addEventListener('change', async e => {
+  if (e.target.dataset.change === 'student-sec') { const id = e.target.dataset.id, section = e.target.value; await run(async () => { await db('students?id=eq.' + id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ section }) }); await loadAll(); }, 'Section saved'); }
+});
+render();
+if (session) loadAll();
+</script>
+</body>
+</html>
