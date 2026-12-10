@@ -638,7 +638,7 @@ async function loadAll() {
     const [me, choirs, staff] = await Promise.all([
       db('conductors?select=id,email,display_name&id=eq.' + session.user.id),
       db('choirs?select=id,name,description,sections,code,part_memory,created_at&order=created_at.asc'),
-      db('choir_staff?select=choir_id,user_id,role,added_at,conductors(email,display_name)&order=added_at.asc'),
+      db('choir_staff?select=choir_id,user_id,role,name,added_at,conductors(email,display_name)&order=added_at.asc'),
     ]);
     S.me = me[0] || { email: session.user.email };
     S.staff = staff;
@@ -1194,18 +1194,27 @@ async function newChoirCode(ch) {
   });
 }
 const ROLE_TEXT = { owner: 'Owner', conductor: 'Co-conductor', assistant: 'Assistant' };
+const emailName = em => String(em || '').split('@')[0];
+const myName = () => (S.me && S.me.display_name) || emailName(session?.user?.email);
+// The name the owner gave on this choir's list, else the person's own name, else the start of their email.
+const staffName = r => (r.name || '').trim() || (r.conductors?.display_name || '').trim() || emailName(r.conductors?.email) || 'Conductor';
 function staffCard(ch) {
   const rows = (S.staff || []).filter(r => r.choir_id === ch.id); const owner = ch.role === 'owner';
-  const list = rows.map(r => { const me = r.user_id === session.user.id; const em = r.conductors?.email || 'Conductor'; return `<div class="staff-row"><span class="av">${esc(initials(r.conductors?.display_name || em))}</span><div class="grow"><div class="name">${esc(r.conductors?.display_name || em)}${me ? ' <span class="small">(you)</span>' : ''}</div><div class="small">${esc(em)}</div></div>${owner && r.role !== 'owner' ? `<label class="sr" for="role-${r.user_id}">Role for ${esc(em)}</label><select class="select" id="role-${r.user_id}" style="width:auto;min-height:36px" data-change="staff-role" data-uid="${r.user_id}"><option value="conductor" ${r.role === 'conductor' ? 'selected' : ''}>Co-conductor</option><option value="assistant" ${r.role === 'assistant' ? 'selected' : ''}>Assistant</option></select><button class="btn btn-ghost btn-danger" data-act="staff-remove" data-uid="${r.user_id}" aria-label="Remove ${esc(em)}">Remove</button>` : `<span class="tag">${ROLE_TEXT[r.role] || esc(r.role)}</span>`}</div>`; }).join('');
-  const add = owner ? `<form id="add-staff" class="row" style="align-items:flex-end"><div class="field grow" style="min-width:200px"><label for="sf-email">Add a colleague by email</label><input class="input" id="sf-email" type="email" placeholder="colleague@school.org" autocomplete="off" required></div><div class="field" style="min-width:160px"><label for="sf-role">Role</label><select class="select" id="sf-role"><option value="conductor">Co-conductor</option><option value="assistant">Assistant</option></select></div><button class="btn btn-primary" type="submit" ${S.busy ? 'disabled' : ''}>Add</button></form>
-    <p class="hint">Co-conductors can do everything except delete the choir or manage staff. Assistants can listen, write remarks and mark submissions reviewed. Your colleague needs a conductor account first: they open this page, tap <b>I'm the conductor</b>, then <b>Create an account</b>.</p>${S.staffMsg ? `<div class="banner warn" role="status">${S.staffMsg}</div>` : ''}` : '';
+  const list = rows.map(r => {
+    const me = r.user_id === session.user.id; const em = r.conductors?.email || ''; const nm = staffName(r);
+    if (owner && S.editStaff === r.user_id) return `<form class="staff-row" id="staff-name-form" data-uid="${r.user_id}"><span class="av">${esc(initials(nm))}</span><div class="field grow" style="min-width:180px"><label for="sn-name">Name for ${esc(em)}</label><input class="input" id="sn-name" maxlength="80" value="${esc(r.name || nm)}" placeholder="e.g. Mr Tan" autocomplete="off"></div><button class="btn btn-primary" type="submit" ${S.busy ? 'disabled' : ''}>Save</button><button class="btn" type="button" data-act="staff-name-cancel">Cancel</button></form>`;
+    const ctl = owner && r.role !== 'owner' ? `<label class="sr" for="role-${r.user_id}">Role for ${esc(nm)}</label><select class="select" id="role-${r.user_id}" style="width:auto;min-height:36px" data-change="staff-role" data-uid="${r.user_id}"><option value="conductor" ${r.role === 'conductor' ? 'selected' : ''}>Co-conductor</option><option value="assistant" ${r.role === 'assistant' ? 'selected' : ''}>Assistant</option></select>` : `<span class="tag">${ROLE_TEXT[r.role] || esc(r.role)}</span>`;
+    return `<div class="staff-row"><span class="av">${esc(initials(nm))}</span><div class="grow"><div class="name">${esc(nm)}${me ? ' <span class="small">(you)</span>' : ''}</div><div class="small">${esc(em)}</div></div>${owner ? `<button class="btn btn-ghost" data-act="staff-name" data-uid="${r.user_id}" aria-label="Edit name for ${esc(nm)}">Edit name</button>` : ''}${ctl}${owner && r.role !== 'owner' ? `<button class="btn btn-ghost btn-danger" data-act="staff-remove" data-uid="${r.user_id}" aria-label="Remove ${esc(nm)}">Remove</button>` : ''}</div>`;
+  }).join('');
+  const add = owner ? `<form id="add-staff" class="row" style="align-items:flex-end"><div class="field grow" style="min-width:160px"><label for="sf-name">Name</label><input class="input" id="sf-name" maxlength="80" placeholder="e.g. Mr Tan" autocomplete="off" required></div><div class="field grow" style="min-width:200px"><label for="sf-email">Email</label><input class="input" id="sf-email" type="email" placeholder="colleague@school.org" autocomplete="off" required></div><div class="field" style="min-width:160px"><label for="sf-role">Role</label><select class="select" id="sf-role"><option value="conductor">Co-conductor</option><option value="assistant">Assistant</option></select></div><button class="btn btn-primary" type="submit" ${S.busy ? 'disabled' : ''}>Add</button></form>
+    <p class="hint">Co-conductors can do everything except delete the choir or manage staff. Assistants can listen, write remarks and mark submissions reviewed. Your colleague needs a conductor account first (see the setup notes). The name you type here is how they appear on this choir's list.</p>${S.staffMsg ? `<div class="banner warn" role="status">${S.staffMsg}</div>` : ''}` : '';
   return `<section class="card"><div class="row between"><h2>Conductors</h2><span class="small">${rows.length} ${rows.length === 1 ? 'person' : 'people'}</span></div><div>${list}</div>${add}</section>`;
 }
 
 // ===================== stage 4: accounts and email links =====================
 const HERE = /^https?:/.test(location.protocol) ? location.origin + location.pathname : '';
 const withRedirect = path => HERE ? path + (path.includes('?') ? '&' : '?') + 'redirect_to=' + encodeURIComponent(HERE) : path;
-auth.signUp = (email, password) => call(withRedirect('/auth/v1/signup'), { method: 'POST', noAuth: true, body: JSON.stringify({ email, password }) });
+auth.signUp = (email, password, name) => call(withRedirect('/auth/v1/signup'), { method: 'POST', noAuth: true, body: JSON.stringify({ email, password, data: name ? { display_name: name } : {} }) });
 auth.recover = email => call(withRedirect('/auth/v1/recover'), { method: 'POST', noAuth: true, body: JSON.stringify({ email }) });
 auth.setPassword = async password => { await ensureFresh(); return call('/auth/v1/user', { method: 'PUT', body: JSON.stringify({ password }) }); };
 const PW_MIN = 8;
@@ -1229,11 +1238,14 @@ async function handleAuthRedirect() {
 }
 function viewPassword() {
   const f = S.pw || (S.pw = { recovery: false, err: '', msg: '' });
-  return `<section class="card signin"><span class="small" style="font-weight:800;text-transform:uppercase;letter-spacing:.04em">Your account</span><h1>${f.recovery ? 'Set a new password' : 'Change password'}</h1><p class="sub">${esc(session.user?.email || '')}</p>
+  const nameCard = f.recovery ? '' : `<section class="card signin"><span class="small" style="font-weight:800;text-transform:uppercase;letter-spacing:.04em">Your account</span><h1>Your name</h1><p class="sub">${esc(session.user?.email || '')}</p>
+    ${f.nameErr ? `<div class="banner err" role="alert">${esc(f.nameErr)}</div>` : ''}
+    <form id="me-name-form" class="card" style="padding:0;border:0;box-shadow:none"><div class="field"><label for="me-name">Name shown to other conductors</label><input class="input" id="me-name" maxlength="80" required value="${esc(S.me?.display_name || '')}" placeholder="e.g. Ms Lim" autocomplete="name"></div><p class="hint">A choir's owner can also give you a name on their own Conductors list.</p><button class="btn btn-primary" type="submit" ${S.busy ? 'disabled' : ''}>Save name</button></form></section>`;
+  return `${nameCard}<section class="card signin"><span class="small" style="font-weight:800;text-transform:uppercase;letter-spacing:.04em">Your account</span><h1>${f.recovery ? 'Set a new password' : 'Change password'}</h1>${f.recovery ? `<p class="sub">${esc(session.user?.email || '')}</p>` : ''}
     ${f.err ? `<div class="banner err" role="alert">${esc(f.err)}</div>` : ''}${f.msg ? `<div class="banner ok" role="status">${esc(f.msg)}</div>` : ''}
     <form id="pw-form" class="card" style="padding:0;border:0;box-shadow:none"><div class="field"><label for="pw1">New password</label><input class="input" id="pw1" type="password" autocomplete="new-password" minlength="${PW_MIN}" required></div><div class="field"><label for="pw2">Type it again</label><input class="input" id="pw2" type="password" autocomplete="new-password" minlength="${PW_MIN}" required></div><p class="hint">At least ${PW_MIN} characters. You'll use it on every device.</p>
       <button class="btn btn-primary" type="submit" ${S.busy ? 'disabled' : ''}>${S.busy ? 'Saving…' : 'Save password'}</button></form>
-    <button class="btn btn-ghost" data-act="go-home">${f.recovery ? 'Skip for now' : 'Cancel'}</button></section>`;
+    <button class="btn btn-ghost" data-act="go-home">${f.recovery ? 'Skip for now' : '‹ Back to your choirs'}</button></section>`;
 }
 
 // ---- views ----
@@ -1241,7 +1253,7 @@ function render() {
   const who = $('#who');
   if (stu && !(session && S.view === 'password')) { who.innerHTML = `<span><b>${esc(stu.student.name)}</b> · ${esc(stu.choir.name)}</span><button class="btn btn-ghost" data-act="s-signout">Sign out</button>`; $('#app').innerHTML = R && H.data ? viewRecord() : viewStudentHome(); return; }
   if (!session) { who.innerHTML = ''; $('#app').innerHTML = `<div class="mode" role="group" aria-label="I am"><button data-act="mode" data-m="student" aria-pressed="${mode === 'student'}">I'm a student</button><button data-act="mode" data-m="conductor" aria-pressed="${mode === 'conductor'}">I'm the conductor</button></div>` + (mode === 'student' ? viewStudentSignIn() : viewSignIn()); return; }
-  who.innerHTML = `<span>Signed in as <b>${esc(session.user?.email || '')}</b></span><button class="btn btn-ghost" data-act="change-pw">Change password</button><button class="btn btn-ghost" data-act="signout">Sign out</button>`;
+  who.innerHTML = `<span>Signed in as <b>${esc(myName())}</b></span><button class="btn btn-ghost" data-act="change-pw">Your account</button><button class="btn btn-ghost" data-act="signout">Sign out</button>`;
   $('#app').innerHTML = S.view === 'password' ? viewPassword() : S.view === 'create' && S.C ? viewCreate() : S.view === 'subs' ? viewSubs() : S.view === 'review' ? viewReview() : S.view === 'report' ? viewReport() : viewHome();
   if (S.view === 'review') afterReview();
 }
@@ -1254,7 +1266,7 @@ function viewSignIn() {
     <form id="signin-form" class="card" style="padding:0;border:0;box-shadow:none">
       <div class="field"><label for="email">Email</label><input class="input" id="email" type="email" autocomplete="username" required value="${esc(f.email)}"></div>
       ${f.mode === 'in' ? `<div class="field"><label for="password">Password</label><input class="input" id="password" type="password" autocomplete="current-password" required></div>` : ''}
-      ${f.mode === 'signup' ? `<div class="field"><label for="password">Choose a password</label><input class="input" id="password" type="password" autocomplete="new-password" minlength="${PW_MIN}" required></div><p class="hint">At least ${PW_MIN} characters.</p>` : ''}
+      ${f.mode === 'signup' ? `<div class="field"><label for="su-name">Your name</label><input class="input" id="su-name" maxlength="80" required autocomplete="name" placeholder="e.g. Mr Tan" value="${esc(f.name || '')}"></div><div class="field"><label for="password">Choose a password</label><input class="input" id="password" type="password" autocomplete="new-password" minlength="${PW_MIN}" required></div><p class="hint">At least ${PW_MIN} characters.</p>` : ''}
       <button class="btn btn-primary" type="submit" ${S.busy ? 'disabled' : ''}>${S.busy ? 'Please wait…' : T[2]}</button>
     </form>
     <div class="row between">${f.mode === 'in' ? `<button class="btn btn-ghost" data-act="forgot">Forgot password?</button><button class="btn btn-ghost" data-act="signup">Create an account</button>` : `<button class="btn btn-ghost" data-act="back-signin">Back to sign in</button>`}</div></section>`;
@@ -1320,12 +1332,13 @@ document.addEventListener('submit', async e => {
     S.busy = false; render(); return;
   }
   if (e.target.id === 'signin-form') {
-    const f = S.signin; f.email = $('#email').value.trim(); const pw = $('#password')?.value || ''; f.err = ''; f.msg = ''; S.busy = true; render();
+    const f = S.signin; f.email = $('#email').value.trim(); const pw = $('#password')?.value || ''; if ($('#su-name')) f.name = $('#su-name').value.trim().replace(/\s+/g, ' '); f.err = ''; f.msg = ''; S.busy = true; render();
     try {
       if (f.mode === 'in') { const d = await auth.signIn(f.email, pw); saveSession(d); S.busy = false; S.signin = null; render(); loadAll(); toast('Signed in'); return; }
       if (f.mode === 'signup') {
+        if (!f.name) { f.err = 'Type your name.'; S.busy = false; render(); return; }
         if (pw.length < PW_MIN) { f.err = `Choose a password of at least ${PW_MIN} characters.`; S.busy = false; render(); return; }
-        const d = await auth.signUp(f.email, pw);
+        const d = await auth.signUp(f.email, pw, f.name);
         if (d && d.access_token) { saveSession(d); S.busy = false; S.signin = null; render(); loadAll(); toast('Account created. Welcome!'); return; }
         const u = d && (d.user || d);
         if (u && Array.isArray(u.identities) && u.identities.length === 0) f.err = 'That email already has an account. Sign in, or use Forgot password.';
@@ -1351,13 +1364,26 @@ document.addEventListener('submit', async e => {
     return;
   }
   if (e.target.id === 'add-staff') {
-    const email = $('#sf-email').value.trim(), role = $('#sf-role').value; if (!email) return; S.staffMsg = '';
+    const email = $('#sf-email').value.trim(), role = $('#sf-role').value, name = $('#sf-name').value.trim().replace(/\s+/g, ' '); if (!email || !name) return; S.staffMsg = '';
     await run(async () => {
-      const d = await db('rpc/add_choir_staff', { method: 'POST', body: JSON.stringify({ p_choir: S.sel, p_email: email, p_role: role }) });
+      const d = await db('rpc/add_choir_staff', { method: 'POST', body: JSON.stringify({ p_choir: S.sel, p_email: email, p_role: role, p_name: name }) });
       if (d && d.error) { S.staffMsg = { no_account: `${esc(email)} doesn't have a conductor account yet. Ask them to open this page, tap <b>I'm the conductor</b> and then <b>Create an account</b>. Then add them again.`, self: "That's you: you're already the owner.", not_owner: 'Only the choir\'s owner can add people.', bad_role: 'Choose Co-conductor or Assistant.' }[d.error] || 'Something went wrong.'; return; }
-      await loadAll(); toast(`${email} added as ${ROLE_TEXT[role].toLowerCase()}`);
+      await loadAll(); toast(`${name} added as ${ROLE_TEXT[role].toLowerCase()}`);
     });
     return;
+  }
+  if (e.target.id === 'staff-name-form') {
+    const uidv = e.target.dataset.uid, name = $('#sn-name').value.trim().replace(/\s+/g, ' ');
+    await run(async () => { await db(`choir_staff?choir_id=eq.${S.sel}&user_id=eq.${uidv}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ name }) }); S.editStaff = null; await loadAll(); }, name ? `Name saved: ${name}` : 'Name cleared');
+    return;
+  }
+  if (e.target.id === 'me-name-form') {
+    const name = $('#me-name').value.trim().replace(/\s+/g, ' '); const f = S.pw; f.nameErr = '';
+    if (!name) { f.nameErr = 'Type your name.'; render(); return; }
+    S.busy = true; render();
+    try { await db('conductors?id=eq.' + session.user.id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ display_name: name }) }); S.me = { ...(S.me || {}), display_name: name }; toast('Name saved'); }
+    catch (err) { f.nameErr = friendly(err); }
+    S.busy = false; render(); return;
   }
   if (e.target.id === 'pw-form') {
     const f = S.pw; const p1 = $('#pw1').value, p2 = $('#pw2').value; f.err = ''; f.msg = '';
@@ -1384,7 +1410,9 @@ document.addEventListener('click', async e => {
   if (a === 'print-report') window.print();
   if (a === 'copy-code') { const ch = choirOf(S.sel); toast(await copyText(ch.code) ? `Choir code ${ch.code} copied` : `Choir code: ${ch.code}`); }
   if (a === 'new-code') { const ch = choirOf(S.sel); if (!confirm(`Make a new choir code for ${ch.name}? The old code ${ch.code} stops working for new sign-ins. Students already signed in stay signed in. PINs don't change.`)) return; newChoirCode(ch); }
-  if (a === 'staff-remove') { const r = S.staff.find(x => x.choir_id === S.sel && x.user_id === el.dataset.uid); const em = r.conductors?.email || 'this person'; if (!confirm(`Remove ${em} from ${choirOf(S.sel).name}? They can no longer see this choir.`)) return; await run(async () => { await db(`choir_staff?choir_id=eq.${S.sel}&user_id=eq.${r.user_id}`, { method: 'DELETE' }); await loadAll(); }, `${em} removed`); }
+  if (a === 'staff-name') { S.editStaff = el.dataset.uid; render(); $('#sn-name')?.focus(); }
+  if (a === 'staff-name-cancel') { S.editStaff = null; render(); }
+  if (a === 'staff-remove') { const r = S.staff.find(x => x.choir_id === S.sel && x.user_id === el.dataset.uid); const em = staffName(r); if (!confirm(`Remove ${em} from ${choirOf(S.sel).name}? They can no longer see this choir.`)) return; await run(async () => { await db(`choir_staff?choir_id=eq.${S.sel}&user_id=eq.${r.user_id}`, { method: 'DELETE' }); await loadAll(); }, `${em} removed`); }
   if (a === 'ref-upload') { REFBUSY.pick = { aid: el.dataset.aid, part: el.dataset.part }; REFBUSY.err = null; $('#ref-file').click(); }
   if (a === 'ref-demo') { const x = S.assignments.find(y => y.id === el.dataset.aid); addDemoRef(x, el.dataset.part); }
   if (a === 'ref-remove') { const x = S.assignments.find(y => y.id === el.dataset.aid); if (!confirm(`Remove the ${partName(x.piece, el.dataset.part)} reference? Words won't be checked for this part, and word flags are cleared from earlier submissions.`)) return; removeRef(x, el.dataset.part); }
@@ -1430,7 +1458,7 @@ document.addEventListener('click', async e => {
   if (a === 'c-confirm') { Object.keys(S.C.psrc).forEach(k => { if (S.C.psrc[k] === 'app') S.C.psrc[k] = 'you'; }); render(); }
   if (a === 'c-students') { S.C.showStudents = !S.C.showStudents; render(); }
   if (a === 'c-publish') { publishC(); }
-  if (a === 'sel') { S.sel = el.dataset.id; S.form = null; S.staffMsg = ''; render(); }
+  if (a === 'sel') { S.sel = el.dataset.id; S.form = null; S.staffMsg = ''; S.editStaff = null; render(); }
   if (a === 'new-choir') { S.form = { name: '', description: '', sections: PRESETS.SATB.join(', '), err: '' }; render(); $('#ch-name')?.focus(); }
   if (a === 'edit-choir') { const c = S.choirs.find(x => x.id === S.sel); S.form = { id: c.id, name: c.name, description: c.description, sections: c.sections.join(', '), err: '' }; render(); }
   if (a === 'cancel-form') { S.form = null; render(); }
