@@ -110,8 +110,13 @@ label{font-size:12px;font-weight:700;color:var(--text3);display:block;margin-bot
 .rep td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
 .rep td.n{text-align:center;font-weight:700}.rep tr.sec td{background:var(--tint);font-weight:800;color:var(--text2)}
 .rep .rem{max-width:280px;color:var(--text2)}
+.pchart{width:100%;max-width:760px;height:auto;display:block}.p-asg .sub-row:last-child{border-bottom:0}.pchart-wrap{position:relative}
+.pbar{cursor:pointer;outline:none}.pbar:focus-visible rect{stroke:var(--cta-d);stroke-width:2}
+.ptip{display:none;position:absolute;background:var(--text);color:#fff;font-size:12.5px;line-height:1.4;padding:6px 10px;border-radius:8px;pointer-events:none;max-width:260px;z-index:2}
+.p-asg{padding:12px 0 4px;border-bottom:1px solid var(--line)}.p-asg:last-child{border-bottom:0}
+.linkish{background:none;border:0;padding:0;font:inherit;font-weight:700;color:inherit;cursor:pointer;text-align:left}.linkish:hover{color:var(--pri);text-decoration:underline}
 .staff-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}.staff-row:last-child{border-bottom:0}
-@media print{body{background:#fff}.top,#app > *:not(.print-area),#toast,.no-print{display:none!important}.print-area{display:block!important;border:0;box-shadow:none;padding:0}.pin-cards{grid-template-columns:1fr 1fr}.rep{font-size:11px}.rep tr{break-inside:avoid}.rep-asg{break-inside:avoid-page}main{padding:0}}
+@media print{.p-asg{break-inside:avoid}.ptip{display:none!important}body{background:#fff}.top,#app > *:not(.print-area),#toast,.no-print{display:none!important}.print-area{display:block!important;border:0;box-shadow:none;padding:0}.pin-cards{grid-template-columns:1fr 1fr}.rep{font-size:11px}.rep tr{break-inside:avoid}.rep-asg{break-inside:avoid-page}main{padding:0}}
 
 .crumbs{display:flex;align-items:center;gap:2px;flex-wrap:wrap;color:var(--text3)}
 .sub-row{display:grid;grid-template-columns:36px minmax(0,1fr) 150px minmax(0,220px);align-items:center;gap:10px;width:100%;text-align:left;padding:10px 4px;border:0;border-bottom:1px solid var(--line);background:none;cursor:pointer;color:var(--text);font:inherit}
@@ -832,7 +837,7 @@ function viewStudentHome() {
       ${past && !L ? '<p class="hint">You can still send it. It will be marked late.</p>' : ''}
       <div class="row">${a.partId ? `<button class="btn btn-primary" data-act="s-record" data-id="${a.id}">${L ? 'Record again' : 'Record now'}</button>${L ? `<button class="btn" data-act="s-edit" data-id="${a.id}">Edit Submission ${ss.length}</button>` : ''}` : ''}</div></section>`;
   };
-  return `<div class="row between"><div><span class="small" style="font-weight:800;text-transform:uppercase;letter-spacing:.04em">${esc(d.choir.name)}</span><h1>My assignments</h1><p class="sub">Signed in as ${esc(d.student.name)} · ${esc(d.student.section)}</p></div><button class="btn" data-act="s-reload">↻ Reload</button></div>
+  return `<div class="row between"><div><span class="small" style="font-weight:800;text-transform:uppercase;letter-spacing:.04em">${esc(d.choir.name)}</span><h1>My assignments</h1><p class="sub">Signed in as ${esc(d.student.name)} · ${esc(d.student.section)}${asgs.length ? ` · you've sent ${asgs.filter(a => subsOf(a.id).length).length} of ${asgs.length} assignment${asgs.length === 1 ? '' : 's'}` : ''}</p></div><button class="btn" data-act="s-reload">↻ Reload</button></div>
     ${H.err ? `<div class="banner err" role="alert">${esc(H.err)}</div>` : ''}
     ${asgs.length ? asgs.map(card).join('') : `<section class="card" style="text-align:center"><h2>Nothing to sing yet</h2><p class="hint">Your conductor hasn't set any assignments for ${esc(d.choir.name)}. When they do, they'll show up here.</p></section>`}`;
 }
@@ -982,7 +987,7 @@ function viewReview() {
     : (x.flags || []).length ? `<div class="list">${x.flags.map(f => { const n = piece.parts[part]?.[f.idx]; if (!n) return ''; const L = f.type === 'pitch' ? 'P' : f.type === 'rhythm' ? 'R' : 'W'; return `<div class="item"><span class="badge ${L}">${L}</span><div class="grow"><div class="name" style="font-size:14px">m. ${n.m}, beat ${Math.round((n.start % piece.beats) + 1)}${n.lyric ? ` · "${esc(n.lyric.replace(/-$/, ''))}"` : ''}</div><div class="small">${esc(f.detail)}</div></div><button class="btn" data-act="play-from" data-beat="${n.start}" aria-label="Play from measure ${n.m}">▶</button></div>`; }).join('')}</div>`
     : `<div class="banner ok"><b>No flags.</b> This take matched the written pitches and rhythm.</div>`;
   return `${crumbs(a, true)}
-    <section class="card"><div class="row between" style="align-items:flex-start"><div class="row" style="flex-wrap:nowrap"><span class="av" style="width:46px;height:46px;font-size:15px">${esc(initials(st.name))}</span><div><h1 style="font-size:22px">${esc(st.name)}</h1><div class="small">${esc(partName(piece, part))}${st.section && partName(piece, part) !== st.section ? ' (section: ' + esc(st.section) + ')' : ''} · ${esc(a.name)} · mm. ${a.start}–${a.end} · ${tempoHTML(a)}</div></div></div>
+    <section class="card"><div class="row between" style="align-items:flex-start"><div class="row" style="flex-wrap:nowrap"><span class="av" style="width:46px;height:46px;font-size:15px">${esc(initials(st.name))}</span><div><h1 style="font-size:22px">${st.id ? `<button class="linkish" data-act="go-student" data-id="${st.id}" title="See ${esc(st.name)}'s progress">${esc(st.name)}</button>` : esc(st.name)}</h1><div class="small">${esc(partName(piece, part))}${st.section && partName(piece, part) !== st.section ? ' (section: ' + esc(st.section) + ')' : ''} · ${esc(a.name)} · mm. ${a.start}–${a.end} · ${tempoHTML(a)}</div></div></div>
       <div class="row">${tagHTML(x.late ? 'Late' : 'On time', x.late ? 'warn' : 'ok')}${tagHTML(x.reviewed ? 'Reviewed' : 'Not reviewed', x.reviewed ? 'ok' : '')}${tagHTML(`Submission ${subNo(x)} of ${mine.length}`)}</div></div>
       ${mine.length > 1 ? `<div><span class="small" style="font-weight:700">${esc(st.name.split(' ')[0])}'s submissions for this assignment</span><nav class="subtabs" aria-label="Submissions">${[...mine].reverse().map(y => `<button class="subtab" data-act="open-sub" data-id="${y.id}" aria-current="${y.id === x.id}"><b>Submission ${subNo(y)}</b><span>${fmtWhen(y.sent_at)}${y.late ? ' · Late' : ''}${y.reviewed ? ' · Reviewed' : ''}</span></button>`).join('')}</nav></div>` : ''}</section>
     <div class="cols2"><div class="card">
@@ -1174,7 +1179,7 @@ function viewReport() {
     const rows = reportRows(a, ch, sec); const sent = rows.filter(r => r.L).length, late = rows.filter(r => r.L && r.L.late).length, miss = rows.filter(r => r.state === 'Missing').length, rev = rows.filter(r => r.L && r.L.reviewed).length;
     let lastSec = null;
     const body = rows.map(r => { const head = sec === 'all' && r.st.section !== lastSec ? (lastSec = r.st.section, `<tr class="sec"><td colspan="9">${esc(r.st.section)}</td></tr>`) : '';
-      return head + `<tr><td><b>${esc(r.st.name)}</b>${partFor(a, r.st) && partName(a.piece, partFor(a, r.st)) !== r.st.section ? `<br><span class="small">sings ${esc(partName(a.piece, partFor(a, r.st)))}</span>` : ''}</td><td>${r.L ? esc(fmtWhen(r.L.sent_at)) + (r.n > 1 ? `<br><span class="small">Submission ${r.n}</span>` : '') : '–'}</td><td>${r.state === 'Late' || r.state === 'Missing' ? `<b style="color:var(--warn)">${r.state}</b>` : r.state}${r.L && r.L.status === 'couldnt' ? "<br><span class=\"small\">couldn't check</span>" : ''}</td><td class="n">${dash(r.p)}</td><td class="n">${dash(r.r)}</td><td class="n">${dash(r.w)}</td><td>${r.L ? (r.L.reviewed ? 'Yes' : 'No') : '–'}</td><td class="rem">${r.L && r.L.conductor_remarks ? esc(r.L.conductor_remarks) : ''}</td><td class="rem">${r.L && r.L.student_remarks ? esc(r.L.student_remarks) : ''}</td></tr>`; }).join('');
+      return head + `<tr><td><button class="linkish" data-act="go-student" data-id="${r.st.id}">${esc(r.st.name)}</button>${partFor(a, r.st) && partName(a.piece, partFor(a, r.st)) !== r.st.section ? `<br><span class="small">sings ${esc(partName(a.piece, partFor(a, r.st)))}</span>` : ''}</td><td>${r.L ? esc(fmtWhen(r.L.sent_at)) + (r.n > 1 ? `<br><span class="small">Submission ${r.n}</span>` : '') : '–'}</td><td>${r.state === 'Late' || r.state === 'Missing' ? `<b style="color:var(--warn)">${r.state}</b>` : r.state}${r.L && r.L.status === 'couldnt' ? "<br><span class=\"small\">couldn't check</span>" : ''}</td><td class="n">${dash(r.p)}</td><td class="n">${dash(r.r)}</td><td class="n">${dash(r.w)}</td><td>${r.L ? (r.L.reviewed ? 'Yes' : 'No') : '–'}</td><td class="rem">${r.L && r.L.conductor_remarks ? esc(r.L.conductor_remarks) : ''}</td><td class="rem">${r.L && r.L.student_remarks ? esc(r.L.student_remarks) : ''}</td></tr>`; }).join('');
     return `<div class="rep-asg" style="margin-top:14px"><h2>${esc(a.name)}</h2><p class="small" style="margin:4px 0 8px">${esc(a.piece.title)} · mm. ${a.start}–${a.end} · ${tempoHTML(a)} · due ${fmtDay(a.due)} · <b>${sent} of ${rows.length}</b> sent · ${late} late · ${miss} missing · ${rev} reviewed</p>
       ${rows.length ? `<div class="rep-wrap"><table class="rep"><thead><tr><th>Student</th><th>Latest sent</th><th>Status</th><th title="Pitch flags">P</th><th title="Rhythm flags">R</th><th title="Words flags">W</th><th>Reviewed</th><th>Your remarks</th><th>Student remarks</th></tr></thead><tbody>${body}</tbody></table></div>` : '<p class="hint">No students in this section.</p>'}</div>`;
   };
@@ -1248,13 +1253,80 @@ function viewPassword() {
     <button class="btn btn-ghost" data-act="go-home">${f.recovery ? 'Skip for now' : '‹ Back to your choirs'}</button></section>`;
 }
 
+// ===================== stage 6: student progress =====================
+const classOrder = ch => membersOf(ch.id).slice().sort((x, y) => (ch.sections.indexOf(x.section) + 99 * !ch.sections.includes(x.section)) - (ch.sections.indexOf(y.section) + 99 * !ch.sections.includes(y.section)) || x.name.localeCompare(y.name));
+const flagCount = (x, t) => x && x.status === 'checked' ? (x.flags || []).filter(f => !t || f.type === t).length : null;
+const shortName = (s, n) => s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s;
+// One column per assignment the student has sent: total flags on their latest take. Missing ones are marked on the baseline.
+function progressChart(items) {
+  const pts = items.filter(it => it.L && it.L.status === 'checked');
+  if (pts.length < 2) return '';
+  const W = (window.innerWidth || 800) < 600 ? 360 : 640, H = 220, padL = 34, padR = 10, padT = 22, padB = 46;
+  const max = Math.max(2, ...pts.map(it => flagCount(it.L)));
+  const step = max <= 5 ? 1 : max <= 10 ? 2 : max <= 25 ? 5 : 10; const top = Math.ceil(max / step) * step;
+  const y = v => padT + (H - padT - padB) * (1 - v / top);
+  const band = (W - padL - padR) / items.length, bw = Math.min(24, band * 0.5);
+  let s = `<svg class="pchart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Flags on the latest take for each assignment, oldest due date first">`;
+  for (let v = 0; v <= top; v += step) s += `<line x1="${padL}" x2="${W - padR}" y1="${y(v)}" y2="${y(v)}" stroke="${v ? '#EEF2F8' : '#C9D3E3'}" stroke-width="1"/><text x="${padL - 6}" y="${y(v) + 4}" font-size="11" text-anchor="end" fill="#607187">${v}</text>`;
+  items.forEach((it, i) => {
+    const cx = padL + band * (i + 0.5); const nm = esc(shortName(it.a.name, Math.max(6, Math.floor(band / 7))));
+    s += `<text x="${cx}" y="${H - padB + 16}" font-size="11" text-anchor="middle" fill="#45566D">${nm}</text><text x="${cx}" y="${H - padB + 30}" font-size="10" text-anchor="middle" fill="#607187">${esc(fmtDay(it.a.due))}</text>`;
+    if (!it.L) { s += `<text x="${cx}" y="${y(0) - 6}" font-size="10.5" text-anchor="middle" fill="#607187">${it.state === 'Missing' ? 'missing' : 'not sent'}</text>`; return; }
+    if (it.L.status !== 'checked') { s += `<text x="${cx}" y="${y(0) - 6}" font-size="10.5" text-anchor="middle" fill="#607187">not checked</text>`; return; }
+    const v = flagCount(it.L), yt = y(v), h = y(0) - yt, x0 = cx - bw / 2, r = Math.min(4, h);
+    const tip = `${it.a.name} · Submission ${it.n}${it.L.late ? ' · late' : ''}: ${flagCount(it.L, 'pitch')} pitch, ${flagCount(it.L, 'rhythm')} rhythm${it.words ? `, ${flagCount(it.L, 'words')} words` : ''}`;
+    s += `<g class="pbar" data-tip="${esc(tip)}" tabindex="0" role="img" aria-label="${esc(tip)}"><rect x="${cx - band / 2}" y="${padT}" width="${band}" height="${H - padT - padB}" fill="transparent"/>`;
+    s += v ? `<path d="M${x0},${y(0)} V${yt + r} Q${x0},${yt} ${x0 + r},${yt} H${x0 + bw - r} Q${x0 + bw},${yt} ${x0 + bw},${yt + r} V${y(0)} Z" fill="#3D6FC4"/>` : `<line x1="${x0}" x2="${x0 + bw}" y1="${y(0) - 1}" y2="${y(0) - 1}" stroke="#3D6FC4" stroke-width="2" stroke-linecap="round"/>`;
+    s += `<text x="${cx}" y="${yt - 6}" font-size="12" font-weight="700" text-anchor="middle" fill="#223044">${v}</text></g>`;
+  });
+  return s + '</svg>';
+}
+function viewStudent() {
+  const st = S.students.find(x => x.id === S.params.stid); const ch = st && choirOf(st.choir_id);
+  if (!st || !ch) { S.view = 'home'; return viewHome(); }
+  const order = classOrder(ch); const qi = order.findIndex(m => m.id === st.id);
+  const asgs = S.assignments.filter(a => a.choirId === ch.id).sort((x, y) => new Date(x.due) - new Date(y.due) || new Date(x.createdAt) - new Date(y.createdAt));
+  const items = asgs.map(a => { const ss = subsFor(a.id, st.id); const L = ss[0]; const past = new Date(a.due + 'T23:59:59') < new Date(); return { a, ss, L, n: ss.length, words: !!(L && refOf(a.id, L.part_id)), state: L ? (L.late ? 'Late' : 'On time') : past ? 'Missing' : 'Not yet due' }; });
+  const all = items.flatMap(it => it.ss);
+  const due = items.filter(it => it.L || it.state === 'Missing'); const sent = items.filter(it => it.L);
+  const onTime = sent.filter(it => !it.L.late).length; const reviewed = all.filter(x => x.reviewed).length;
+  const first = st.name.split(' ')[0];
+  const sub = x => { const it = items.find(i => i.a.id === x.assignment_id); const a = it.a; const pn = partName(a.piece, x.part_id); const def = a.partMap[st.section]; const changed = def && x.part_id !== def;
+    return `<button class="sub-row" data-act="open-sub" data-id="${x.id}" aria-label="Open ${esc(a.name)}, submission ${subNo(x)}"><span class="av" style="background:var(--ice)">${subNo(x)}</span><span><span class="name">Submission ${subNo(x)}</span><br><span class="small">${esc(fmtWhen(x.sent_at))}${changed ? ` · sang <b>${esc(pn)}</b>` : ''}${x.conductor_remarks ? ' · “' + esc(shortName(x.conductor_remarks, 60)) + '”' : ''}</span></span><span class="when small">${x.status === 'checked' ? `<span class="badge P" title="Pitch">P</span> ${flagCount(x, 'pitch')} <span class="badge R" title="Rhythm">R</span> ${flagCount(x, 'rhythm')}${refOf(a.id, x.part_id) ? ` <span class="badge W" title="Words">W</span> ${flagCount(x, 'words')}` : ''}` : "Couldn't check"}</span><span class="tags">${x.late ? tagHTML('Late', 'warn') : ''}${tagHTML(x.reviewed ? 'Reviewed' : 'Not reviewed', x.reviewed ? 'ok' : '')}</span></button>`; };
+  const blocks = [...items].reverse().map(it => `<div class="p-asg"><div class="row between"><div><b>${esc(it.a.name)}</b><div class="small">mm. ${it.a.start}–${it.a.end} · due ${fmtDay(it.a.due)}</div></div>${it.L ? tagHTML(it.state, it.L.late ? 'warn' : 'ok') : it.state === 'Missing' ? tagHTML('Missing', 'warn') : tagHTML('Not yet due')}</div>${it.ss.length ? `<div>${it.ss.map(sub).join('')}</div>` : `<p class="hint" style="margin:6px 0 0">${it.state === 'Missing' ? 'Not submitted, and the due date has passed.' : 'Not submitted yet.'}</p>`}</div>`).join('');
+  const chart = progressChart(items);
+  return `<nav class="crumbs no-print" aria-label="Breadcrumb"><button class="btn btn-ghost" data-act="go-home">‹ ${esc(ch.name)}</button></nav>
+    <section class="card print-area" id="student-progress">
+      <div class="row between" style="align-items:flex-start"><div class="row" style="flex-wrap:nowrap"><span class="av" style="width:46px;height:46px;font-size:15px">${esc(initials(st.name))}</span><div><span class="small" style="font-weight:800;text-transform:uppercase;letter-spacing:.04em">Student progress</span><h1 style="font-size:22px">${esc(st.name)}</h1><div class="small">${esc(st.section)} · ${esc(ch.name)} · made ${esc(new Date().toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' }))}</div></div></div>
+        <div class="row no-print"><button class="btn btn-primary" data-act="print-report">Print or save as PDF</button></div></div>
+      ${all.length ? `<div class="stats3 three"><div class="stat"><b style="color:var(--pri)">${sent.length} of ${due.length}</b><div class="small">Assignments sent${due.length < asgs.length ? ` (${asgs.length - due.length} not due yet)` : ''}</div></div><div class="stat"><b>${onTime} of ${sent.length}</b><div class="small">Sent on time</div></div><div class="stat"><b>${reviewed} of ${all.length}</b><div class="small">Submissions reviewed</div></div></div>
+      ${chart ? `<div><b>Flags on the latest take, by assignment</b><p class="small" style="margin:2px 0 6px">Pitch, rhythm and words flags added together, oldest due date on the left. Fewer is better. Hover or tap a column for the breakdown.</p><div class="pchart-wrap">${chart}<div id="ptip" class="ptip" role="status" aria-live="polite"></div></div></div>` : ''}
+      <div><b>Every submission, newest first</b>${blocks}</div>`
+      : `<div class="banner" style="text-align:center"><b>No submissions yet.</b><br>${asgs.length ? `${esc(first)} hasn't sent any of ${ch.name}'s ${asgs.length} assignment${asgs.length === 1 ? '' : 's'} yet.` : `${esc(ch.name)} has no assignments yet.`}</div>${asgs.length ? `<div>${blocks}</div>` : ''}`}
+    </section>
+    <div class="row no-print" style="justify-content:space-between;flex-wrap:nowrap"><button class="btn" data-act="stu-step" data-d="-1" ${order.length < 2 ? 'disabled' : ''}>‹ Previous</button><span class="small" style="text-align:center">${qi + 1} of ${order.length} in ${esc(ch.name)}</span><button class="btn" data-act="stu-step" data-d="1" ${order.length < 2 ? 'disabled' : ''}>Next student ›</button></div>`;
+}
+// Tooltip for the progress chart columns (mouse, focus or tap)
+function showTip(g) {
+  const tip = $('#ptip'), wrap = g && g.closest('.pchart-wrap'); if (!tip || !wrap) return;
+  const r = g.querySelector('rect').getBoundingClientRect(), w = wrap.getBoundingClientRect();
+  tip.textContent = g.dataset.tip; tip.style.display = 'block';
+  const left = Math.max(0, Math.min(w.width - tip.offsetWidth, r.left - w.left + r.width / 2 - tip.offsetWidth / 2));
+  tip.style.left = left + 'px'; tip.style.top = Math.max(0, r.top - w.top - tip.offsetHeight - 4) + 'px';
+}
+const hideTip = () => { const t = $('#ptip'); if (t) t.style.display = 'none'; };
+document.addEventListener('mouseover', e => { const g = e.target.closest && e.target.closest('.pbar'); if (g) showTip(g); else if (e.target.closest && e.target.closest('.pchart-wrap')) hideTip(); });
+document.addEventListener('mouseleave', e => { if (e.target.classList && e.target.classList.contains('pchart-wrap')) hideTip(); }, true);
+document.addEventListener('click', e => { const g = e.target.closest && e.target.closest('.pbar'); if (g) showTip(g); });
+document.addEventListener('focusin', e => { const g = e.target.closest && e.target.closest('.pbar'); if (g) showTip(g); else hideTip(); });
+
 // ---- views ----
 function render() {
   const who = $('#who');
   if (stu && !(session && S.view === 'password')) { who.innerHTML = `<span><b>${esc(stu.student.name)}</b> · ${esc(stu.choir.name)}</span><button class="btn btn-ghost" data-act="s-signout">Sign out</button>`; $('#app').innerHTML = R && H.data ? viewRecord() : viewStudentHome(); return; }
   if (!session) { who.innerHTML = ''; $('#app').innerHTML = `<div class="mode" role="group" aria-label="I am"><button data-act="mode" data-m="student" aria-pressed="${mode === 'student'}">I'm a student</button><button data-act="mode" data-m="conductor" aria-pressed="${mode === 'conductor'}">I'm the conductor</button></div>` + (mode === 'student' ? viewStudentSignIn() : viewSignIn()); return; }
   who.innerHTML = `<span>Signed in as <b>${esc(myName())}</b></span><button class="btn btn-ghost" data-act="change-pw">Your account</button><button class="btn btn-ghost" data-act="signout">Sign out</button>`;
-  $('#app').innerHTML = S.view === 'password' ? viewPassword() : S.view === 'create' && S.C ? viewCreate() : S.view === 'subs' ? viewSubs() : S.view === 'review' ? viewReview() : S.view === 'report' ? viewReport() : viewHome();
+  $('#app').innerHTML = S.view === 'password' ? viewPassword() : S.view === 'create' && S.C ? viewCreate() : S.view === 'subs' ? viewSubs() : S.view === 'review' ? viewReview() : S.view === 'report' ? viewReport() : S.view === 'student' ? viewStudent() : viewHome();
   if (S.view === 'review') afterReview();
 }
 function viewSignIn() {
@@ -1284,7 +1356,7 @@ function viewHome() {
       <div class="row"><button class="btn" data-act="go-report" data-cid="${ch.id}">Reports</button>${canEdit ? `<button class="btn" data-act="edit-choir">Edit choir</button>` : ''}${ch.role === 'owner' ? `<button class="btn btn-ghost btn-danger" data-act="del-choir">Delete choir</button>` : ''}</div></div>
     <div class="row"><span class="small">Choir code</span><span class="code" id="choir-code">${esc(ch.code)}</span><button class="btn btn-ghost" style="min-height:34px" data-act="copy-code">Copy</button>${canEdit ? `<button class="btn btn-ghost" style="min-height:34px" data-act="new-code">New code</button>` : ''}<span class="small">· Sections: ${ch.sections.map(esc).join(', ')}</span></div></section>`;
   const add = canEdit ? `<form id="add-student" class="row" style="align-items:flex-end"><div class="field grow" style="min-width:180px"><label for="st-name">Add a student</label><input class="input" id="st-name" placeholder="Full name" autocomplete="off" required></div><div class="field" style="min-width:150px"><label for="st-sec">Section</label><select class="select" id="st-sec">${ch.sections.map(s => `<option>${esc(s)}</option>`).join('')}</select></div><button class="btn btn-primary" type="submit" ${S.busy ? 'disabled' : ''}>Add</button></form>` : '';
-  const bySec = ch.sections.map(sec => { const ms = members.filter(m => m.section === sec); return ms.length ? `<div class="sec">${esc(sec)} · ${ms.length}</div>` + ms.map(m => `<div class="item"><span class="av">${esc(initials(m.name))}</span><div class="grow"><div class="name">${esc(m.name)}</div><div class="small">${NEWPIN[m.id] ? `<span class="pin-new">New PIN <b>${esc(NEWPIN[m.id])}</b> · shown once</span>` : m.lock_until && new Date(m.lock_until) > new Date() ? '<b style="color:#8A2C46">Locked after 5 wrong PINs</b>' : m.has_pin ? 'PIN set' : 'No PIN yet'}</div></div>${canEdit ? `${m.lock_until && new Date(m.lock_until) > new Date() ? `<button class="btn btn-ghost" data-act="unlock" data-id="${m.id}">Unlock</button>` : ''}<button class="btn btn-ghost" data-act="pin" data-id="${m.id}">${m.has_pin ? 'Reset PIN' : 'Set PIN'}</button><label class="sr" for="sec-${m.id}">Section for ${esc(m.name)}</label><select class="select" id="sec-${m.id}" style="width:auto;min-height:36px" data-change="student-sec" data-id="${m.id}">${ch.sections.map(s => `<option ${s === m.section ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select><button class="btn btn-ghost btn-danger" data-act="del-student" data-id="${m.id}" aria-label="Remove ${esc(m.name)}">Remove</button>` : ''}</div>`).join('') : ''; }).join('');
+  const bySec = ch.sections.map(sec => { const ms = members.filter(m => m.section === sec); return ms.length ? `<div class="sec">${esc(sec)} · ${ms.length}</div>` + ms.map(m => `<div class="item"><span class="av">${esc(initials(m.name))}</span><div class="grow"><div class="name"><button class="linkish" data-act="go-student" data-id="${m.id}" title="See ${esc(m.name)}'s progress">${esc(m.name)}</button></div><div class="small">${NEWPIN[m.id] ? `<span class="pin-new">New PIN <b>${esc(NEWPIN[m.id])}</b> · shown once</span>` : m.lock_until && new Date(m.lock_until) > new Date() ? '<b style="color:#8A2C46">Locked after 5 wrong PINs</b>' : m.has_pin ? 'PIN set' : 'No PIN yet'}</div></div>${canEdit ? `${m.lock_until && new Date(m.lock_until) > new Date() ? `<button class="btn btn-ghost" data-act="unlock" data-id="${m.id}">Unlock</button>` : ''}<button class="btn btn-ghost" data-act="pin" data-id="${m.id}">${m.has_pin ? 'Reset PIN' : 'Set PIN'}</button><label class="sr" for="sec-${m.id}">Section for ${esc(m.name)}</label><select class="select" id="sec-${m.id}" style="width:auto;min-height:36px" data-change="student-sec" data-id="${m.id}">${ch.sections.map(s => `<option ${s === m.section ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select><button class="btn btn-ghost btn-danger" data-act="del-student" data-id="${m.id}" aria-label="Remove ${esc(m.name)}">Remove</button>` : ''}</div>`).join('') : ''; }).join('');
   const others = members.filter(m => !ch.sections.includes(m.section));
   const noPin = members.filter(m => !m.has_pin).length;
   const roster = `<section class="card"><div class="row between"><h2>Class list</h2>${canEdit && members.length ? `<button class="btn" data-act="cards">${noPin ? `Make PIN cards (${noPin} without a PIN)` : 'Make new PIN cards for everyone'}</button>` : ''}</div>${add}${members.length ? `<div class="list">${bySec}${others.length ? `<div class="sec">Other</div>` + others.map(m => `<div class="item"><span class="av">${esc(initials(m.name))}</span><div class="grow"><div class="name">${esc(m.name)}</div><div class="small">${esc(m.section)}</div></div></div>`).join('') : ''}</div>` : `<p class="hint">No students yet.</p>`}</section>`;
@@ -1408,6 +1480,8 @@ document.addEventListener('click', async e => {
   if (a === 'change-pw') { S.view = 'password'; S.pw = { recovery: false, err: '', msg: '' }; render(); window.scrollTo(0, 0); }
   if (a === 'go-report') { S.view = 'report'; S.params = { cid: el.dataset.cid, aid: el.dataset.aid || 'all', sec: 'all' }; render(); window.scrollTo(0, 0); }
   if (a === 'print-report') window.print();
+  if (a === 'go-student') { if (RV && RV.audio) RV.audio.pause(); RV = null; S.view = 'student'; S.params = { stid: el.dataset.id }; render(); window.scrollTo(0, 0); }
+  if (a === 'stu-step') { const st = S.students.find(x => x.id === S.params.stid); const q = classOrder(choirOf(st.choir_id)); let i = q.findIndex(m => m.id === st.id); i = (i + Number(el.dataset.d) + q.length) % q.length; S.params = { stid: q[i].id }; render(); window.scrollTo(0, 0); }
   if (a === 'copy-code') { const ch = choirOf(S.sel); toast(await copyText(ch.code) ? `Choir code ${ch.code} copied` : `Choir code: ${ch.code}`); }
   if (a === 'new-code') { const ch = choirOf(S.sel); if (!confirm(`Make a new choir code for ${ch.name}? The old code ${ch.code} stops working for new sign-ins. Students already signed in stay signed in. PINs don't change.`)) return; newChoirCode(ch); }
   if (a === 'staff-name') { S.editStaff = el.dataset.uid; render(); $('#sn-name')?.focus(); }
