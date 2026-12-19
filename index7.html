@@ -673,7 +673,12 @@ async function loadAll() {
     S.choirs = choirs.map(c => ({ ...c, role: roles[c.id] || 'owner' }));
     if (!S.choirs.some(c => c.id === S.sel)) S.sel = S.choirs[0]?.id || null;
     S.students = S.choirs.length ? await db('students?select=id,choir_id,name,section,has_pin,lock_until,created_at&order=name.asc') : [];
-    const rows = S.choirs.length ? await db('assignments?select=id,choir_id,piece_id,name,start_bar,end_bar,due,tempo_unit,tempo_num,tempo_q,part_map,part_src,student_parts,created_at,score_pdf_path,score_pdf_name,pieces(id,title,file_name,parsed)&order=created_at.desc') : [];
+    const ASG = 'id,choir_id,piece_id,name,start_bar,end_bar,due,tempo_unit,tempo_num,tempo_q,part_map,part_src,student_parts,created_at,score_pdf_path,score_pdf_name,pieces(id,title,file_name,parsed)&order=created_at.desc';
+    let rows = [];
+    if (S.choirs.length) {
+      try { rows = await db('assignments?select=' + ASG); S.needsStage6 = false; }
+      catch (e) { if (!/score_pdf/.test(e.message || '')) throw e; S.needsStage6 = true; rows = await db('assignments?select=' + ASG.replace(',score_pdf_path,score_pdf_name', '')); }
+    }
     S.assignments = rows.map(toA).filter(a => a.piece);
     [S.subs, S.refs] = rows.length ? await Promise.all([
       db('submissions?select=id,assignment_id,student_id,part_id,sent_at,late,status,reason,flags,audio_path,offset_s,student_remarks,conductor_remarks,remarks_at,reviewed,reviewed_at&order=sent_at.desc'),
@@ -1282,6 +1287,7 @@ const scoreUrl = path => SUPABASE_URL + '/storage/v1/object/public/scores/' + en
 const deleteScoreFile = async path => { if (!path) return; try { await ensureFresh(); await fetch(SUPABASE_URL + '/storage/v1/object/scores/' + encPath(path), { method: 'DELETE', headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + session.access_token } }); } catch (e) { } };
 const fmtMB = n => n >= 1e6 ? (n / 1e6).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1e3)) + ' KB';
 function pdfCardC(C) {
+  if (S.needsStage6) return `<p class="hint">Sheet music PDFs need one more setup step: run <b>choircheck_stage6.sql</b> in Supabase (SQL Editor), then reload this page.</p>`;
   const cur = C.pdfFile ? { name: C.pdfFile.name, note: fmtMB(C.pdfFile.size) + ' · uploads when you ' + (C.editId ? 'save' : 'publish') } : (C.pdf && !C.pdfRemove) ? { name: C.pdf.name || 'Sheet music.pdf', note: 'Singers can open it now', url: scoreUrl(C.pdf.path) } : null;
   return `<p class="hint">Add the score as a PDF so singers can read it and zoom in while they practise. It doesn't change the checking, which uses the MusicXML. Share only music you're allowed to copy for your choir.</p>
     ${C.pdfErr ? `<div class="banner err" role="alert">${esc(C.pdfErr)}</div>` : ''}
@@ -1397,7 +1403,7 @@ function viewSignIn() {
 function viewHome() {
   const ch = S.choirs.find(c => c.id === S.sel);
   const head = `<div class="row between"><div><h1>Your choirs</h1><p class="sub">Saved in your Supabase project · ${S.loading ? 'loading…' : S.loadedAt ? 'last loaded ' + S.loadedAt.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' }) : ''}</p></div><div class="row"><button class="btn" data-act="reload" ${S.loading ? 'disabled' : ''}>↻ Reload</button><button class="btn btn-primary" data-act="new-choir">+ New choir</button></div></div>`;
-  const err = S.err ? `<div class="banner err" role="alert">${esc(S.err)}</div>` : '';
+  const err = (S.err ? `<div class="banner err" role="alert">${esc(S.err)}</div>` : '') + (S.needsStage6 ? `<div class="banner warn" role="status"><b>One setup step left:</b> run <b>choircheck_stage6.sql</b> in Supabase (SQL Editor) to turn on sheet music PDFs. Everything else works.</div>` : '');
   const form = S.form ? viewChoirForm() : '';
   if (!S.choirs.length) return head + err + form + (S.loading ? '' : `<section class="card" style="text-align:center"><h2>No choirs yet</h2><p class="hint">Create your first choir. It's saved online, so it will appear on every device you sign in on.</p><div><button class="btn btn-primary" data-act="new-choir">+ New choir</button></div></section>`) + testSteps();
   const tabs = `<div class="chips" role="group" aria-label="Choir">${S.choirs.map(c => `<button class="chip" data-act="sel" data-id="${c.id}" aria-pressed="${c.id === S.sel}">${esc(c.name)} <span style="opacity:.7">${S.students.filter(s => s.choir_id === c.id).length}</span></button>`).join('')}</div>`;
