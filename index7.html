@@ -654,6 +654,8 @@ const auth = {
   recover: email => call('/auth/v1/recover', { method: 'POST', noAuth: true, body: JSON.stringify({ email }) }),
 };
 const friendly = e => {
+  if (/limit_conductor/.test(e?.message || '')) return 'A choir can have up to 2 co-conductors. Change or remove one first.';
+  if (/limit_assistant/.test(e?.message || '')) return 'A choir can have up to 10 assistants. Remove or delete one first.';
   if (e.code === 'network') return e.message;
   if (/invalid login|invalid_credentials/i.test(e.message)) return "That email and password don't match. Check them, or use Forgot password.";
   if (/email not confirmed/i.test(e.message)) return 'This account has not been confirmed yet. Confirm it from the email, or tick Auto Confirm in Supabase > Authentication > Users.';
@@ -1248,6 +1250,10 @@ const emailName = em => String(em || '').split('@')[0];
 const myName = () => (S.me && S.me.display_name) || emailName(session?.user?.email);
 // The name the owner gave on this choir's list, else the person's own name, else the start of their email.
 const staffName = r => (r.name || '').trim() || (r.conductors?.display_name || '').trim() || emailName(r.conductors?.email) || 'Conductor';
+const STAFF_LIMITS = { conductor: 2, assistant: 10 };
+const staffCount = (cid, role, except) => (S.staff || []).filter(r => r.choir_id === cid && r.role === role && r.user_id !== except).length;
+const staffFull = (cid, role, except) => staffCount(cid, role, except) >= STAFF_LIMITS[role];
+const limitMsg = role => role === 'conductor' ? 'A choir can have up to 2 co-conductors. Change or remove one first.' : 'A choir can have up to 10 assistants. Remove or delete one first.';
 function staffCard(ch) {
   const rows = (S.staff || []).filter(r => r.choir_id === ch.id); const owner = ch.role === 'owner';
   const list = rows.map(r => {
@@ -1258,13 +1264,15 @@ function staffCard(ch) {
       ${managed ? `<div class="field grow" style="min-width:200px"><label for="se-email">Sign-in email</label><input class="input" id="se-email" type="email" value="${esc(S.editDraft?.email ?? em)}" autocomplete="off"></div>` : ''}
       <div class="row" style="align-self:flex-end"><button class="btn btn-primary" type="submit" ${S.busy ? 'disabled' : ''}>Save</button><button class="btn" type="button" data-act="staff-edit-cancel">Cancel</button></div>
       ${managed ? '' : `<p class="hint" style="flex-basis:100%">${esc(nm)} has their own ChoirCheck account, so only they can change its email.</p>`}</form>`;
-    const role = owner && r.role !== 'owner' ? `<label class="sr" for="role-${r.user_id}">Role for ${esc(nm)}</label><select class="select" id="role-${r.user_id}" style="width:auto;min-height:36px" data-change="staff-role" data-uid="${r.user_id}"><option value="conductor" ${r.role === 'conductor' ? 'selected' : ''}>Co-conductor</option><option value="assistant" ${r.role === 'assistant' ? 'selected' : ''}>Assistant</option></select>` : `<span class="tag">${ROLE_TEXT[r.role] || esc(r.role)}</span>`;
+    const role = owner && r.role !== 'owner' ? `<label class="sr" for="role-${r.user_id}">Role for ${esc(nm)}</label><select class="select" id="role-${r.user_id}" style="width:auto;min-height:36px" data-change="staff-role" data-uid="${r.user_id}"><option value="conductor" ${r.role === 'conductor' ? 'selected' : ''} ${r.role !== 'conductor' && staffFull(ch.id, 'conductor', r.user_id) ? 'disabled' : ''}>Co-conductor</option><option value="assistant" ${r.role === 'assistant' ? 'selected' : ''} ${r.role !== 'assistant' && staffFull(ch.id, 'assistant', r.user_id) ? 'disabled' : ''}>Assistant</option></select>` : `<span class="tag">${ROLE_TEXT[r.role] || esc(r.role)}</span>`;
     const acts = owner && r.role !== 'owner' ? `<button class="btn btn-ghost" data-act="staff-edit" data-uid="${r.user_id}" aria-label="Edit ${esc(nm)}">Edit</button>${managed ? `<button class="btn btn-ghost" data-act="staff-pw" data-uid="${r.user_id}" aria-label="New password for ${esc(nm)}">New password</button>` : ''}<button class="btn btn-ghost" data-act="staff-suspend" data-on="${sus ? '0' : '1'}" data-uid="${r.user_id}">${sus ? 'Restore access' : 'Suspend'}</button>${managed ? `<button class="btn btn-ghost btn-danger" data-act="staff-delete" data-uid="${r.user_id}" aria-label="Delete ${esc(nm)}'s sign-in">Delete</button>` : `<button class="btn btn-ghost btn-danger" data-act="staff-remove" data-uid="${r.user_id}" aria-label="Remove ${esc(nm)}">Remove</button>`}` : '';
     const pw = S.newStaffPw && S.newStaffPw.uid === r.user_id ? `<div class="pw-box" role="status"><div><b>Sign-in for ${esc(nm)}</b> · shown once</div><div class="small">Email: <b>${esc(em)}</b></div><div class="small">Temporary password: <code>${esc(S.newStaffPw.pw)}</code></div><p class="hint">Give these to ${esc(nm)} privately. To sign in, they open ChoirCheck, tap the <b>I'm the conductor</b> tab (not <b>I'm a singer</b>), and type this email and password. They can change the password under <b>Your account</b>.</p><div class="row"><button class="btn" data-act="staff-pw-copy">Copy</button><button class="btn btn-ghost" data-act="staff-pw-done">Done</button></div></div>` : '';
     return `<div class="staff-row member${sus ? ' is-sus' : ''}" style="flex-wrap:wrap"><span class="av">${esc(initials(nm))}</span><div class="grow" style="min-width:160px"><div class="name">${esc(nm)}${me ? ' <span class="small">(you)</span>' : ''}${sus ? ' <span class="tag" style="background:#FDE8E8;color:#B3261E">Suspended</span>' : ''}</div><div class="small">${esc(em)}${managed && owner ? ' · sign-in created by you' : ''}</div></div><div class="acts">${role}${acts}</div>${pw}</div>`;
   }).join('');
-  const add = owner ? (S.needsStage10 ? `<p class="hint">To create sign-ins for co-conductors and assistants, run <b>choircheck_stage10_team.sql</b> in Supabase first.</p>` : `<h3 style="margin:14px 0 4px">Create a sign-in</h3>
-    <form id="add-staff" class="row" style="align-items:flex-end"><div class="field grow" style="min-width:160px"><label for="sf-name">Name</label><input class="input" id="sf-name" maxlength="80" placeholder="e.g. Jia Hui (section leader)" autocomplete="off" required></div><div class="field grow" style="min-width:200px"><label for="sf-email">Their email</label><input class="input" id="sf-email" type="email" placeholder="name@example.com" autocomplete="off" required></div><div class="field" style="min-width:160px"><label for="sf-role">Role</label><select class="select" id="sf-role"><option value="assistant">Assistant</option><option value="conductor">Co-conductor</option></select></div><button class="btn btn-primary" type="submit" ${S.busy ? 'disabled' : ''}>Create sign-in</button></form>
+  const cFull = staffFull(ch.id, 'conductor'), aFull = staffFull(ch.id, 'assistant');
+  const limits = `<p class="small" style="margin:10px 0 0">Places used: <b>${staffCount(ch.id, 'conductor')} of 2</b> co-conductors · <b>${staffCount(ch.id, 'assistant')} of 10</b> assistants</p>`;
+  const add = owner ? (S.needsStage10 ? `<p class="hint">To create sign-ins for co-conductors and assistants, run <b>choircheck_stage10_team.sql</b> in Supabase first.</p>` : `${limits}<h3 style="margin:14px 0 4px">Create a sign-in</h3>${aFull && cFull ? '<p class="hint">All places are used. Remove or delete someone to add another person.</p>' : ''}
+    <form id="add-staff" class="row" style="align-items:flex-end"><div class="field grow" style="min-width:160px"><label for="sf-name">Name</label><input class="input" id="sf-name" maxlength="80" placeholder="e.g. Jia Hui (section leader)" autocomplete="off" required></div><div class="field grow" style="min-width:200px"><label for="sf-email">Their email</label><input class="input" id="sf-email" type="email" placeholder="name@example.com" autocomplete="off" required></div><div class="field" style="min-width:160px"><label for="sf-role">Role</label><select class="select" id="sf-role"><option value="assistant" ${aFull ? 'disabled' : ''}>Assistant${aFull ? ' (full)' : ''}</option><option value="conductor" ${cFull ? 'disabled' : ''} ${aFull && !cFull ? 'selected' : ''}>Co-conductor${cFull ? ' (full)' : ''}</option></select></div><button class="btn btn-primary" type="submit" ${S.busy || (aFull && cFull) ? 'disabled' : ''}>Create sign-in</button></form>
     <p class="hint">For section leaders, committee members and co-conductors. Their sign-in only works for ${esc(ch.name)}. You'll get a temporary password to give them. They sign in on the <b>I'm the conductor</b> tab (not <b>I'm a singer</b>), using their email and that password. <b>Co-conductors</b> can do everything except delete the choir or manage people. <b>Assistants</b> can listen, write remarks and mark submissions reviewed.</p>${S.staffMsg ? `<div class="banner warn" role="status">${S.staffMsg}</div>` : ''}`) : '';
   return `<section class="card"><div class="row between"><h2>Conductors and helpers</h2><span class="small">${rows.length} ${rows.length === 1 ? 'person' : 'people'}</span></div><div>${list}</div>${add}</section>`;
 }
@@ -1274,12 +1282,12 @@ async function staffFn(action, body) {
   if (!res) throw new ApiError("Couldn't reach ChoirCheck's server. Check your internet connection.", 0, 'net');
   if (res.status === 404) throw new ApiError('The manage-staff function isn\'t set up in Supabase yet.', 404, 'no_fn');
   const d = await res.json().catch(() => ({}));
-  if (d.error && !['exists'].includes(d.error)) throw new ApiError({ not_owner: "Only the choir's owner can do this.", not_managed: "That person has their own ChoirCheck account, so you can't change their sign-in.", signed_out: 'Please sign in again.', bad_request: 'Check the name and email.' }[d.error] || 'Something went wrong. Please try again.', res.status, d.error);
+  if (d.error && !['exists'].includes(d.error)) throw new ApiError({ limit: limitMsg(d.role), not_owner: "Only the choir's owner can do this.", not_managed: "That person has their own ChoirCheck account, so you can't change their sign-in.", signed_out: 'Please sign in again.', bad_request: 'Check the name and email.' }[d.error] || 'Something went wrong. Please try again.', res.status, d.error);
   return d;
 }
 async function staffCreate() {
   const email = $('#sf-email').value.trim(), role = $('#sf-role').value, name = $('#sf-name').value.trim().replace(/\s+/g, ' ');
-  S.staffMsg = ''; if (!name) { S.staffMsg = 'Type their name.'; render(); return; } if (!/^\S+@\S+\.\S+$/.test(email)) { S.staffMsg = 'Type a valid email.'; render(); return; }
+  S.staffMsg = ''; if (staffFull(S.sel, role)) { S.staffMsg = limitMsg(role); render(); return; } if (!name) { S.staffMsg = 'Type their name.'; render(); return; } if (!/^\S+@\S+\.\S+$/.test(email)) { S.staffMsg = 'Type a valid email.'; render(); return; }
   await run(async () => {
     const d = await staffFn('create', { email, name, role });
     if (d.error === 'exists') {
@@ -1815,7 +1823,7 @@ document.addEventListener('change', async e => {
   }
   if (e.target.dataset.change === 'rp-a') { S.params.aid = e.target.value; render(); return; }
   if (e.target.dataset.change === 'rp-s') { S.params.sec = e.target.value; render(); return; }
-  if (e.target.dataset.change === 'staff-role') { const uidv = e.target.dataset.uid, role = e.target.value; await run(async () => { await db(`choir_staff?choir_id=eq.${S.sel}&user_id=eq.${uidv}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ role }) }); await loadAll(); }, 'Role saved'); return; }
+  if (e.target.dataset.change === 'staff-role') { const uidv = e.target.dataset.uid, role = e.target.value; if (staffFull(S.sel, role, uidv)) { S.err = limitMsg(role); render(); return; } await run(async () => { await db(`choir_staff?choir_id=eq.${S.sel}&user_id=eq.${uidv}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ role }) }); await loadAll(); }, 'Role saved'); return; }
   if (e.target.dataset.change === 'student-sec') { const id = e.target.dataset.id, section = e.target.value; await run(async () => { await db('students?id=eq.' + id, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ section }) }); await loadAll(); }, 'Section saved'); }
 });
 (async () => {
