@@ -49,6 +49,7 @@ label{font-size:12px;font-weight:700;color:var(--text3);display:block;margin-bot
 .list{display:flex;flex-direction:column}
 .item{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
 .item:last-child{border-bottom:0}
+.pilot-banner{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:linear-gradient(90deg,#2347A8,#5B3FB0 55%,#C2306E);color:#fff;border-radius:16px;padding:14px 18px;margin:0 0 18px;box-shadow:0 8px 24px rgba(35,71,168,.18)}.pilot-banner .grow{min-width:220px}.pilot-banner b{font-weight:800}.pilot-banner a{color:#fff;font-weight:700}.pilot-banner .small{color:#E8ECFA;margin-top:4px}.pilot-banner .btn{background:#fff;color:#C2306E;border-color:#fff;font-weight:800;white-space:nowrap}
 .terms-box{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;background:#fff}
 .terms-overlay{position:fixed;inset:0;background:rgba(21,32,58,.55);z-index:1000;display:flex;align-items:center;justify-content:center;padding:16px}
 .terms-sheet{background:#fff;border-radius:18px;max-width:760px;width:100%;max-height:92vh;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(10,20,60,.35)}
@@ -1516,6 +1517,14 @@ function printTerms() {
   w.document.close(); w.focus(); setTimeout(() => w.print(), 300);
 }
 
+
+// ===================== pilot banner (top of the sign-in page) =====================
+const PILOT_CONTACT = 'choircheck@gmail.com';
+function pilotBanner() {
+  if (S.signin && S.signin.mode === 'register' && mode === 'conductor') return '';
+  return `<section class="pilot-banner" aria-label="ChoirCheck pilot"><div class="grow"><div><b>Pilot now open:</b> 20 places for choir conductors. Free until the end of March 2027, with 50% off for 12 months afterwards.</div><div class="small">Questions? Contact the administrator at <a href="mailto:${PILOT_CONTACT}">${PILOT_CONTACT}</a></div></div><button class="btn" data-act="pilot-register">Register your choir</button></section>`;
+}
+
 // ===================== stage 6: singer progress =====================
 const classOrder = ch => membersOf(ch.id).slice().sort((x, y) => (ch.sections.indexOf(x.section) + 99 * !ch.sections.includes(x.section)) - (ch.sections.indexOf(y.section) + 99 * !ch.sections.includes(y.section)) || x.name.localeCompare(y.name));
 const flagCount = (x, t) => x && x.status === 'checked' ? (x.flags || []).filter(f => !t || f.type === t).length : null;
@@ -1587,7 +1596,7 @@ document.addEventListener('focusin', e => { const g = e.target.closest && e.targ
 function render() {
   const who = $('#who');
   if (stu && !(session && S.view === 'password')) { who.innerHTML = `<span><b>${esc(stu.student.name)}</b> · ${esc(stu.choir.name)}</span><button class="btn btn-ghost" data-act="s-signout">Sign out</button>`; $('#app').innerHTML = R && H.data ? viewRecord() : viewStudentHome(); return; }
-  if (!session) { who.innerHTML = ''; $('#app').innerHTML = `<div class="mode" role="group" aria-label="I am"><button data-act="mode" data-m="student" aria-pressed="${mode === 'student'}">I'm a singer</button><button data-act="mode" data-m="conductor" aria-pressed="${mode === 'conductor'}">I'm the conductor</button></div>` + (mode === 'student' ? viewStudentSignIn() : viewSignIn()); return; }
+  if (!session) { who.innerHTML = ''; $('#app').innerHTML = pilotBanner() + `<div class="mode" role="group" aria-label="I am"><button data-act="mode" data-m="student" aria-pressed="${mode === 'student'}">I'm a singer</button><button data-act="mode" data-m="conductor" aria-pressed="${mode === 'conductor'}">I'm the conductor</button></div>` + (mode === 'student' ? viewStudentSignIn() : viewSignIn()); return; }
   who.innerHTML = `<span>Signed in as <b>${esc(myName())}</b></span>${S.access && S.access.admin ? `<button class="btn btn-ghost" data-act="go-approvals">Approvals${pendingCount() ? ` <span class="tag" style="background:#C2306E;color:#fff">${pendingCount()}</span>` : ''}</button>` : ''}<button class="btn btn-ghost" data-act="change-pw">Your account</button><button class="btn btn-ghost" data-act="signout">Sign out</button>`;
   if (S.access && S.access.status !== 'approved' && S.view !== 'password') { $('#app').innerHTML = viewWaiting(); return; }
   $('#app').innerHTML = S.view === 'password' ? viewPassword() : S.view === 'approvals' ? viewApprovals() : S.view === 'create' && S.C ? viewCreate() : S.view === 'subs' ? viewSubs() : S.view === 'review' ? viewReview() : S.view === 'report' ? viewReport() : S.view === 'student' ? viewStudent() : viewHome();
@@ -1784,6 +1793,7 @@ document.addEventListener('click', async e => {
   if (a === 'rv-save-rev') saveReview(true, null);
   if (a === 'rv-toggle') { const x = S.subs.find(y => y.id === S.params.sid); saveReview(false, !x.reviewed); }
   if (a === 'rv-step') { const x = S.subs.find(y => y.id === S.params.sid); const ch = choirOf(S.assignments.find(y => y.id === x.assignment_id).choirId); const q = membersOf(ch.id).map(m => subsFor(x.assignment_id, m.id)[0]).filter(Boolean).sort((p, r) => S.students.find(y => y.id === p.student_id).name.localeCompare(S.students.find(y => y.id === r.student_id).name)); let i = q.findIndex(y => y.student_id === x.student_id); i = (i + Number(el.dataset.d) + q.length) % q.length; if (RV && RV.audio) RV.audio.pause(); S.params = { sid: q[i].id }; RV = null; render(); window.scrollTo(0, 0); }
+  if (a === 'pilot-register') { setMode('conductor'); S.signin = { ...(S.signin || { email: '' }), mode: 'register', err: '', msg: '', reg: (S.signin && S.signin.reg) || {} }; render(); window.scrollTo(0, 0); return; }
   if (a === 'mode') { setMode(el.dataset.m); SI.err = ''; render(); }
   if (a === 'si-change') { Object.assign(SI, { step: 'code', choir: null, students: [], sid: '', err: '' }); render(); }
   if (a === 's-signout') { abortRun(); await rpc('student_signout', { p_token: stu.token }).catch(() => { }); saveStu(null); H.data = null; R = null; Object.assign(SI, { step: 'code', err: '' }); render(); toast('Signed out'); }
