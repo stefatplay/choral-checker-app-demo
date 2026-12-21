@@ -1,0 +1,45 @@
+# ChoirCheck · keeps the free Supabase project awake.
+# Supabase pauses free projects after 7 days without activity. This runs twice a week
+# (Mondays and Thursdays, 09:17 Singapore time) and makes one tiny database request:
+# it asks for a singer's home page with a made-up sign-in, which the database answers
+# with "signed_out". Nothing is read, written or changed.
+#
+# It only uses the publishable key, which is public anyway (it is already in index.html).
+# Never put the secret (service_role) key here.
+#
+# To run it by hand: GitHub → your repo → Actions → "Keep Supabase awake" → Run workflow.
+# If a run fails, GitHub emails you, so you know to check Supabase.
+
+name: Keep Supabase awake
+
+on:
+  schedule:
+    - cron: "17 1 * * 1,4"   # 01:17 UTC = 09:17 in Singapore, Monday and Thursday
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ping the ChoirCheck database
+        env:
+          SUPABASE_URL: https://vczdpbdmmowizjzdduoc.supabase.co
+          SUPABASE_KEY: sb_publishable_mp0qeYK8D5Jcde-VtYlOAA_qGYJc1Nj
+        run: |
+          set -eu
+          for attempt in 1 2 3; do
+            code=$(curl -sS -o reply.txt -w '%{http_code}' --max-time 30 \
+              -X POST "$SUPABASE_URL/rest/v1/rpc/student_home" \
+              -H "apikey: $SUPABASE_KEY" \
+              -H "Content-Type: application/json" \
+              -d '{"p_token":"keep-alive"}' || echo 000)
+            echo "Attempt $attempt: HTTP $code: $(head -c 200 reply.txt 2>/dev/null || true)"
+            if [ "$code" = "200" ]; then echo "Supabase is awake."; exit 0; fi
+            sleep 20
+          done
+          echo "::error::Supabase did not answer. It may already be paused: open supabase.com and press Restore project."
+          exit 1
